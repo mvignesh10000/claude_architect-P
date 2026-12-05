@@ -1,5 +1,5 @@
 // Study content for the CCAR-P portal.
-// Objectives are taken from the official "Claude Certified Architect – Professional Exam Guide",
+// Exam facts and exam-guide sections summarize the official "Claude Certified Architect – Professional Exam Guide",
 // v1.1, effective December 7, 2026. Flashcards are study notes written for this portal.
 
 window.EXAM_FACTS = {
@@ -114,14 +114,6 @@ window.DOMAINS = [
     weight: 18,
     color: "#d97757",
     summary: "Turn a business problem into an architecture. Choose the pattern (workflow, agent, augmented LLM, Skills), split the work between Claude and humans, decompose orchestrators and subagents, and pick the deployment surface and agent runtime.",
-    objectives: [
-      ["Task Delegation Between Claude and Humans", "Decide which parts of a business process go to Claude, which stay with humans, and which are shared, and justify each choice by reversibility, stakes and accountability."],
-      ["End-to-End Architecture Evaluation", "Check whether an input → processing → output → feedback architecture meets its scalability, maintainability and access-control requirements, and find the component that fails first."],
-      ["Architectural Pattern Selection", "Choose a workflow, agentic, augmented-LLM or Skills-based pattern under stated reuse, governance and risk constraints, and justify where it draws the delegation boundary."],
-      ["Orchestrator and Subagent Decomposition", "Find where task boundaries, control flow or result synthesis will fail, judged against the stated observability and error-recovery requirements."],
-      ["Value-Based Architectural Decisions", "Pick the option with the best measurable business outcome under a cost or SLA ceiling (efficiency, transformation, productivity, solution cost, performance SLAs)."],
-      ["Deployment Surface and Agent Runtime Selection", "Choose the Anthropic API, Bedrock, Vertex AI or Foundry, then a Messages API loop, self-hosted Agent SDK or headless Claude Code, or Managed Agents. Justify the latency, feature, hosting, session-state, sandboxing and custody trade-offs."]
-    ],
     cards: [
       {
         front: "Workflow vs. Agent vs. Augmented LLM vs. Skills: what decides it?",
@@ -167,14 +159,6 @@ window.DOMAINS = [
     weight: 13,
     color: "#6a9bcc",
     summary: "Choose the model tier, fix underspecified prompts, choose prompting techniques, manage token economics and caching, and allocate reasoning effort and context lifecycle for long-running agents.",
-    objectives: [
-      ["Model Tier Selection", "Select the tier that satisfies all binding latency, cost and quality constraints, and say why each rejected tier fails."],
-      ["System Prompt Diagnosis and Revision", "Find the underspecification behind degraded or inconsistent output, and choose the revision that constrains scope, format and behavior without over-constraining."],
-      ["Prompting Technique Selection", "Zero-shot, few-shot, prompted reasoning vs. native thinking, structured output: fix the observed failure without unnecessary token cost."],
-      ["Context Composition and Token Economics", "Analyze context composition and caching against a token budget and call volume to find savings without losing task-relevant information."],
-      ["Cache Breakpoints and Reusable Packaging", "Put stable content before dynamic content and use modular or Skill-based packaging to maximize reuse."],
-      ["Reasoning Effort and Context Lifecycle", "Allocate effort and choose context editing, the memory tool or compaction for long-running agents."]
-    ],
     cards: [
       {
         front: "Model tier selection: the rule",
@@ -225,16 +209,6 @@ window.DOMAINS = [
     weight: 21,
     color: "#788c5d",
     summary: "The heaviest domain. Covers least-privilege tools, auth posture, retrieval architecture, MCP vs. API vs. agent-to-agent, progressive discovery, monitoring gaps, and reliability controls such as retries, idempotency and fallback.",
-    objectives: [
-      ["Least-Privilege Tool Configuration", "Decide which tool connections to remove, scope down, or replace with a context-efficient access pattern."],
-      ["Authentication and Authorization Posture", "Find credential exposure and privilege-escalation risks, and specify the mitigation for each."],
-      ["Relieving the Binding Performance Constraint", "Choose the change (retrieval depth, model tier, caching, call pattern) that relieves the binding constraint at the least cost to the other."],
-      ["Instrumentation and Monitoring Gaps", "Find why a failure went undetected and choose the monitoring that would have caught it."],
-      ["Retrieval Architecture Selection", "Choose a pre-built RAG pipeline, agentic search, or full-corpus context. When indexing, specify contextual retrieval and fallback."],
-      ["Connection Mechanism Selection", "Choose MCP, a direct API/CLI call or an agent-to-agent handoff based on latency, security and statefulness."],
-      ["Progressive Discovery vs. Monolithic Context Loading", "Choose the strategy whose context economics fit the workload's context demands and latency tolerance."],
-      ["Production Reliability Controls", "Rate-limit handling, retry and backoff, idempotency for side-effecting tools, fallback routing, without introducing duplicate effects."]
-    ],
     cards: [
       {
         front: "Least privilege for agents and subagents",
@@ -290,15 +264,6 @@ window.DOMAINS = [
     weight: 17,
     color: "#b07cc6",
     summary: "Cover eval gaps, derive evals from business outcomes, de-bias LLM judges, design sound experiments, isolate root causes from traces, optimize cost and latency, and migrate model versions safely.",
-    objectives: [
-      ["Evaluation Coverage Gaps", "Find the missing metric dimension (accuracy, groundedness, latency, cost, safety, security) or grading target that let a failure reach production."],
-      ["Deriving Evaluations from Business Processes", "Derive the success criterion from the business outcome, and choose test methods that cover the deployed distribution."],
-      ["LLM-as-Judge Design and Bias", "Correct position, verbosity, self-preference or judge-drift bias when judge results disagree with human review."],
-      ["Experimental Design for Configuration Comparison", "Compare two configurations within a stated sample and cost budget, including enough trials per case to separate the effect from run-to-run variance."],
-      ["Root-Cause Isolation from Logs and Traces", "Tell apart prompt failure, retrieval failure, hallucination, tool or subagent error, and model mismatch, and specify the fix."],
-      ["Cost and Latency Optimization", "Use telemetry, including cache hit rates, to find where spend concentrates, and optimize without breaching the quality floor."],
-      ["Model Version Migration", "Choose pin, re-tune, re-baseline or defer, based on the deprecation timeline and regression results."]
-    ],
     cards: [
       {
         front: "Evaluation coverage dimensions",
@@ -344,14 +309,6 @@ window.DOMAINS = [
     weight: 16,
     color: "#c2410c",
     summary: "Place guardrails, close prompt-injection surfaces, rank risks, gate irreversible actions with humans, map compliance obligations to controls, and trace bias to its source.",
-    objectives: [
-      ["Guardrail Placement", "Choose the control that closes a described misuse path without degrading the stated legitimate use case."],
-      ["Prompt Injection Surface and Controls", "Keep untrusted content from retrieved documents, tool results, MCP server responses and third-party Skills from being treated as instruction."],
-      ["Risk Assessment and Ranking", "Rank attack surface, failure modes, token and quota exhaustion, and dependency or supply-chain risk by exposure."],
-      ["Human-in-the-Loop Checkpoints", "Gate irreversible or high-stakes actions without stalling acceptable-risk paths."],
-      ["Architectural Controls for Compliance Obligations", "Data residency and deployment surface, retention and ZDR, PII redaction, audit logging, tenant isolation: choose the set that provides evidence for the obligation."],
-      ["Bias Source Identification and Mitigation", "Tell data bias from prompt-framing bias and evaluation-design bias, and mitigate at the source."]
-    ],
     cards: [
       {
         front: "Guardrail placement",
@@ -397,11 +354,6 @@ window.DOMAINS = [
     weight: 7,
     color: "#0f766e",
     summary: "Spot commitments Claude can't keep, write honest Architecture Decision Records (ADRs), and hand off a system that the receiving team can actually operate.",
-    objectives: [
-      ["Unsupportable Commitments in Requirements and SLAs", "Find a commitment the architecture cannot meet and specify the clarification or change that resolves it."],
-      ["Architecture Decision Records", "Revise the ADR so the trade-off and residual risk are explicit, without overstating certainty about model behavior."],
-      ["Operational Handoff Completeness", "Find the missing assumption, dependency or runbook element, and the documentation that closes the gap."]
-    ],
     cards: [
       {
         front: "Unsupportable commitments",
@@ -432,11 +384,6 @@ window.DOMAINS = [
     weight: 8,
     color: "#a16207",
     summary: "Package and distribute Claude Code workflows across an organization, configure Claude Code and the Agent SDK safely (including CI), and keep humans accountable for AI-generated code.",
-    objectives: [
-      ["Packaging and Distributing Claude Code Workflows", "Package plugins (skills, hooks, subagents, commands, MCP configuration), distribute them through marketplaces and managed settings, and decide which controls are central and which belong to teams."],
-      ["Agent SDK and Claude Code Configuration", "Configure permission modes, hooks, subagent definitions and headless or CI operation within safety and automation guardrails."],
-      ["Accountability for AI-Generated Code", "Find the control that keeps human ownership of AI-generated code."]
-    ],
     cards: [
       {
         front: "Claude Code permission modes",
@@ -469,5 +416,96 @@ window.DOMAINS = [
         tip: "'A second AI reviews the first AI's code' does not keep human ownership. Choose the required human approval."
       }
     ]
+  }
+];
+
+// Section-by-section summary of the official Exam Guide v1.1 (paraphrased; read the official PDF before booking).
+window.EXAM_GUIDE = [
+  {
+    id: "about",
+    title: "1. About this certification",
+    html: "<p>CCAR-P confirms that you can design, build and deliver production-grade AI solutions with Claude <b>as the architect</b>. It assumes the full scope of the Foundations credential (CCAR-F) and is meant for people who own the whole lifecycle of a Claude solution:</p><ul><li>designing and prototyping solutions: choosing models, architectures, deployment surfaces and API patterns per use case;</li><li>building them: engineering prompts and context, and integrating Claude through APIs, orchestration tools and data pipelines;</li><li>ensuring quality through evaluation, monitoring and observability;</li><li>building security, compliance and governance into the design;</li><li>communicating architectural decisions to stakeholders.</li></ul>"
+  },
+  {
+    id: "purpose",
+    title: "2. Purpose and value of the credential",
+    html: "<p>It gives employers, clients and teams an independent check that you can turn business requirements into scalable, secure, reliable Claude architectures. Holders can show they are able to:</p><ul><li>Design end-to-end enterprise Claude architectures (reference architectures, integration patterns, feasibility scoping under regulatory, security and cost constraints) and lead design decisions through to deployment</li><li>Select appropriate models, architectures, deployment surfaces and API patterns for specific use cases</li><li>Implement prompt engineering and context strategies to guide model behavior</li><li>Integrate Claude into production systems using APIs, orchestration tools and data pipelines</li><li>Apply evaluation, monitoring and observability practices to ensure solution quality</li><li>Incorporate security, compliance and governance into system design</li><li>Collaborate with cross-functional stakeholders and communicate architectural decisions</li></ul>"
+  },
+  {
+    id: "audience",
+    title: "3. Intended audience",
+    html: "<p><b>Who:</b> mid- to senior-level solution architects, AI/ML engineers, technical leads and senior software engineers who work where business requirements meet technical implementation.</p><p><b>Typical background:</b> 3+ years in systems architecture or platform engineering; at least 6 months of hands-on Claude experience in production; a strong grounding in modular design, separation of concerns and scalability.</p><p><b>What they do:</b> own or significantly contribute to the full lifecycle from discovery to operation, covering model selection, prompt engineering, tool and agent orchestration, context management, defenses against attacks, compliance and governance. They lead architecture decisions; advise clients or internal teams; brief security, legal and executive stakeholders on attack surface and risk; debug complex systems; analyze logs; review code and architecture diagrams; and guide teams into production. Industries: financial services, healthcare, retail, technology, education, government.</p><p><b>Tools they use daily:</b> the Claude Developer Platform, Agent Skills, Claude Code and the Claude Agent SDK, the Model Context Protocol, and Claude Managed Agents. They understand how the Anthropic API differs from Amazon Bedrock, Google Vertex AI and Microsoft Foundry. They are comfortable with production cloud, regulated enterprises with data residency and audit obligations, multi-tenant SaaS, CI/CD, retrieval infrastructure, observability and evaluation tooling, and enterprise identity and secrets management.</p>"
+  },
+  {
+    id: "details",
+    title: "4. Exam details at a glance",
+    table: [
+      ["Credential", "Claude Certified Architect – Professional"],
+      ["Exam code", "CCAR-P"],
+      ["Number of items", "70: 60 scored + 10 unscored. Unscored items are not identified and do not affect your score."],
+      ["Item format", "Scenario-based multiple-choice. Each item states how many responses to select."],
+      ["Time limit", "120 minutes"],
+      ["Delivery", "Proctored: online proctored and/or test center, per program policy"],
+      ["Prerequisites", "None. CCAR-F is recommended preparation but not required; the credential is awarded on exam performance alone."],
+      ["Passing score", "Scaled score of 720 on a 100–1,000 scale"],
+      ["Exam fee", "$175 USD"],
+      ["Validity period", "12 months from the date the credential is awarded"],
+      ["Result reporting", "Pass/fail with a scaled score (100–1,000), plus percent correct by domain"]
+    ]
+  },
+  {
+    id: "blueprint",
+    title: "5. Exam content outline (blueprint)",
+    html: "<p>Seven domains with approximate weights of the <b>scored</b> items: D1 Solution Design and Architecture 18% · D2 Claude Models, Prompting, and Context Engineering 13% · D3 Integration 21% · D4 Evaluation, Testing, and Optimization 17% · D5 Governance, Safety, and Risk Management 16% · D6 Stakeholder Communication and Lifecycle Management 7% · D7 Developer Productivity and Operational Enablement 8%. Weights come from a job-task analysis and content-validation surveys. Every objective in the blueprint is a lesson in the <a href=\"#/learn\">Curriculum</a>.</p>"
+  },
+  {
+    id: "prepare",
+    title: "6. How to prepare",
+    html: "<p>No single course is required, and no resource guarantees a pass. The guide recommends:</p><ul><li>Studying the blueprint and self-assessing against each objective</li><li>Reviewing the CCAR-F exam guide, whose scope is assumed knowledge</li><li>Reviewing official Anthropic documentation for the Claude Developer Platform, Agent Skills, Claude Code and the Agent SDK, Claude Managed Agents and MCP, and the feature-availability and data-handling differences across the Anthropic API, Bedrock, Vertex AI and Foundry</li><li>Designing and delivering at least one end-to-end Claude solution in production: model and surface selection, prompt and context engineering, retrieval or tool integration, an evaluation suite, observability, and layered guardrails</li><li>Practicing the Professional skills: evaluating architectures and orchestrator/subagent decompositions against constraints; diagnosing prompt, retrieval and tool failures from logs and traces; calibrating LLM-as-judge evaluators against human review; choosing reliability and security controls for integrations; placing guardrails and human-in-the-loop gates by reversibility and stakes; mapping compliance obligations to controls; reviewing requirements, decision records and handoff packages for gaps</li><li>Practicing on artifacts produced by others (architecture diagrams, configuration files, logs and traces, evaluation results, code), because exam scenarios present them</li><li>Working through the guide's sample questions</li></ul>"
+  },
+  {
+    id: "samples",
+    title: "7. What the official sample items teach",
+    html: "<p>The guide includes three illustrative items (not from the live bank). The reasoning patterns they model:</p><ul><li><b>Domain 1 (residency vs. hosted runtime):</b> a residency obligation backed by existing attestations is a hard constraint. Choose the cloud surface that satisfies it and accept its trade-offs: feature lag and owning the agent runtime and session state. Zero-data-retention governs <i>how long</i> data is held, not <i>where</i> it is processed. An option claiming 'no trade-off' should be rejected.</li><li><b>Domain 3 (duplicate payments after retries):</b> when a side-effecting tool executed but the client timed out and retried, the fix is an <b>idempotency key</b>. Tuning timeouts or retry counts only makes the race rarer, batch processing doesn't fit synchronous side effects, and a prompt instruction cannot control a retry that happens in the client wrapper.</li><li><b>Domain 5 (approval gates everywhere):</b> gates belong where <b>reversibility and stakes</b> demand them, here an immediate, unrecoverable billing charge. Read-only steps need no gate, a reversible and auditable update can run, and outbound email can be constrained deterministically. Post-execution review can't stop an irreversible charge, and self-reported confidence is not a deterministic control.</li></ul>"
+  },
+  {
+    id: "scoring",
+    title: "8. How the exam is scored",
+    html: "<ul><li><b>Criterion-referenced:</b> you are measured against a fixed performance standard, not against other candidates.</li><li><b>Passing standard:</b> set by a formal standard-setting study in which subject-matter experts judge what a minimally qualified candidate should achieve. The scaled range is 100–1,000 and the cut score is 720.</li><li><b>Unscored items:</b> each form contains a small number of unscored items being trialled for future forms. They are not identified and are mixed in with scored items, so give every item your full effort and allow time for all of them.</li><li><b>Result reporting:</b> pass/fail plus a scaled score, and percent correct per domain. The domain percentages are for feedback only; pass/fail depends on the total scaled score.</li></ul>"
+  },
+  {
+    id: "registration",
+    title: "9. Registration and scheduling",
+    html: "<p>Registration runs through the <b>Anthropic Partner Academy</b> and <b>Pearson</b>:</p><ol><li>Open your certification page on the Anthropic Partner Academy and review the exam details.</li><li>Download the Exam Guide; review the Certification Terms and Conditions and the Certification Exam Policy.</li><li>Click Register, confirm your exam and exam profile, then select Continue to Pearson.</li><li>At Pearson, choose online proctoring or a test center, pick a date and time, and check out. The price reflects any partner discount.</li><li>If already registered, use Go to my Pearson account to schedule, take your exam, or view results and receipts.</li><li><b>Changes:</b> OnVUE (online) exams can be cancelled or rescheduled up to <b>1 hour</b> before the appointment, test-center exams up to <b>48 hours</b> before. Later changes forfeit the fee. Rescheduling keeps your price, including any discount. Cancelling triggers an automatic refund of what you paid at Pearson checkout, within 7–10 business days. If you paid through the Partner Academy before 8 a.m. PT on November 12, 2026, Anthropic refunds you after you cancel, which can take a few extra days. If a refund hasn't arrived after 10 business days, email certifications-support@anthropic.com.</li></ol>"
+  },
+  {
+    id: "policies",
+    title: "10. Exam policies",
+    html: "<ul><li><b>Identification:</b> bring valid, unexpired, government-issued photo ID whose name exactly matches your registration. Correct your name in your Partner Academy exam profile before scheduling. OnVUE updates sync in near real time; test-center updates sync once a day, so update at least 24 hours ahead. You can change your name yourself once; it locks when you confirm your profile, and later changes go through certifications-support@anthropic.com.</li><li><b>Accommodations:</b> reasonable accommodations are available for documented disabilities or needs. Request them through Pearson and get them approved <i>before</i> you schedule.</li><li><b>Retakes:</b> waits grow with each failed attempt: 14 days after the 1st, 30 after the 2nd, 90 after the 3rd. Maximum 4 attempts per exam in a rolling 12 months. Limits are per exam. The fee applies to every attempt.</li><li><b>No-show or late arrival:</b> missing the exam or arriving after the late-arrival window forfeits the fee, and you must re-register.</li></ul>"
+  },
+  {
+    id: "conduct",
+    title: "11. Exam-day experience and rules of conduct",
+    html: "<ul><li>Stay in view of the proctor and webcam for the whole session (online).</li><li>Keep your workspace clear of notes, books, phones, second monitors and other materials.</li><li>Don't communicate with anyone during the exam.</li><li>Don't capture, copy, photograph or reproduce any exam content.</li><li><b>Prohibited:</b> mobile phones, smart watches, smart glasses, headphones, study materials and recording devices. Any permitted items (such as proctor-provided scratch paper) are specified by Pearson.</li><li><b>Misconduct</b> (cheating, accessing prohibited resources, disclosing content) can invalidate your result, revoke your credentials and/or ban you from future exams.</li></ul>"
+  },
+  {
+    id: "nda",
+    title: "12. Confidentiality and non-disclosure",
+    html: "<p>Before the exam begins you must accept an NDA: all exam content (questions, options, scenarios) is Anthropic's confidential property and may not be disclosed, reproduced or distributed. If you decline, the session ends and <b>no refund</b> is issued.</p>"
+  },
+  {
+    id: "recert",
+    title: "13. Credential maintenance and recertification",
+    html: "<ul><li>Valid for <b>12 months</b> from award, because the technology changes quickly.</li><li><b>On-time renewal:</b> review what has changed and complete a <b>free, non-proctored</b> assessment on the Anthropic Partner Academy.</li><li><b>If it lapses:</b> retake the full exam at the full fee.</li><li>If exam content changes significantly, Anthropic may require the full exam instead of the renewal assessment.</li><li>Holders remain bound by the rules of conduct.</li></ul>"
+  },
+  {
+    id: "support",
+    title: "14. Candidate support, appeals and privacy",
+    html: "<ul><li><b>certifications-support@anthropic.com:</b> trouble signing in or reaching Pearson, an exam missing from your Pearson account, a missing partner discount, or profile details you can't change.</li><li><b>Pearson support</b> (pearsonvue.com/us/en/anthropic.html): exam-day problems, other checkout issues, scheduling, rescheduling, cancelling, accommodations and results.</li><li><b>Appeals:</b> within 14 days of being notified of a decision, or within 14 days of your exam date for a result concern, submitted to Pearson support. The standard-setting outcome and the content of individual items cannot be appealed.</li><li><b>Privacy:</b> registration and testing data are handled under Anthropic's and Pearson's privacy policies and applicable data-protection law.</li></ul>"
+  },
+  {
+    id: "versions",
+    title: "15. Document control",
+    table: [["v1.0 · July 2026", "Initial publication"], ["v1.1 · December 2026", "Revised objectives, descriptions and sample items (effective Dec 7, 2026)"]]
   }
 ];

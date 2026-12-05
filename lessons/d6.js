@@ -1,0 +1,145 @@
+// Domain 6: Stakeholder Communication & Lifecycle Management (7%).
+(window.LESSONS = window.LESSONS || []).push(
+  {
+    id: "6.1",
+    domain: 6,
+    title: "Unsupportable Commitments in Requirements and SLAs",
+    objective: "Identifying a commitment in discovery notes or a draft SLA that the proposed Claude architecture cannot meet, and specifying the requirement clarification or architectural change that resolves it.",
+    intro: `You'll read discovery notes or a draft SLA and find the commitment the architecture <b>can't keep</b>. Then choose the fix: turn it into a measurable requirement, or change the architecture so it can be met. Structured discovery is how these get caught early.`,
+    know: [
+      { h: "Red-flag commitments", html: `<ul><li><b>Absolutes about model behavior:</b> '100% accurate', 'never hallucinates', 'identical answer every time'.</li><li><b>Latency below physics:</b> a 1 s p99 for 300-page document analysis or multi-tool agent loops.</li><li><b>Availability above dependencies:</b> 99.99% when relying on one provider and region with no fallback.</li><li><b>Data promises the surface can't keep:</b> 'data never leaves our region' on a surface or feature that processes elsewhere.</li><li><b>Unbounded scope:</b> 'answers any question about anything'.</li></ul>` },
+      { h: "Resolutions", html: `<table><thead><tr><th>Approach</th><th>Example</th></tr></thead><tbody>
+        <tr><td>Clarify into a measurable target</td><td>'≥ 95% recall on the maintained gold set, measured monthly'</td></tr>
+        <tr><td>Add a control for the residual risk</td><td>Human review for flagged cases; a 'not found' policy</td></tr>
+        <tr><td>Change the architecture</td><td>Asynchronous processing for long documents; caching; fallback routing; a different surface for residency</td></tr>
+        <tr><td>Tier the SLA</td><td>Latency targets by input size; separate interactive and batch SLAs</td></tr></tbody></table>` },
+      { h: "Structured discovery checklist", html: `<p>Stakeholders and decision owners · business outcome and KPI · inputs and data sources (quality, access) · constraints (regulatory, residency, latency, budget) · risk tolerance and failure cost · integration points · success criteria and how they'll be measured.</p>` }
+    ],
+    example: { title: "Worked example", html: `<p>Discovery notes: 'Bot must resolve 100% of billing questions without human handoff.' That's unsupportable, since some questions need account actions or judgment. Resolution: target 'resolve ≥ 70% without handoff, with correct handoff for the rest (≥ 98% correct routing)', and design the escalation path.</p>` },
+    inExam: `Find the absolute or the physically impossible number. The fix is a measurable, eval-backed target plus a control. Not 'remove the SLA', and not 'a second model pass to make it 100%'.`,
+    traps: [
+      { t: "Doubling down", d: "Adding another model pass to reach an impossible absolute." },
+      { t: "Dropping the commitment", d: "The stakeholder still needs something they can rely on." },
+      { t: "A faster, weaker model", d: "Meets one commitment by breaking another." }
+    ],
+    rules: [
+      ["Absolute about model behavior", "A measurable target on a maintained eval set, plus a residual-risk control"],
+      ["Impossible latency for the input size", "Tiered SLA or asynchronous design"],
+      ["Availability above provider SLA", "Fallback routing or a revised target"]
+    ],
+    terms: [
+      ["SLA", "Service level agreement: commitments on availability, latency or quality, with consequences."],
+      ["Structured discovery", "A systematic requirements-gathering process covering outcomes, constraints, data, risks and success criteria."],
+      ["Residual risk", "The risk that remains after controls; it must be stated, not hidden."]
+    ],
+    check: {
+      q: "A draft SLA: 'The assistant's answers will always cite the correct policy section.' Measured citation correctness is 97%. Best revision?",
+      options: ["Keep it and add a second model to verify citations", "'≥ 97% citation correctness on the quarterly gold set, with answers lacking a verifiable citation flagged for review and a correction process'", "Remove the citation feature", "Promise 100% after fine-tuning"],
+      answer: 1,
+      why: "This turns the absolute into an eval-backed target and adds a control for the remaining 3%."
+    },
+    exercise: {
+      title: "SLA red-pen",
+      minutes: 15,
+      steps: [
+        ["Take an AI feature spec or SLA draft.", "The exam presents drafts.", "A document."],
+        ["Highlight absolutes and numbers without evidence.", "Spot unsupportable commitments.", "At least two flagged items."],
+        ["Rewrite each as a measurable target plus a control, or change the architecture.", "The objective asks you to resolve them.", "Revised wording for each."]
+      ]
+    },
+    sources: [["Reduce latency", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency"]]
+  },
+  {
+    id: "6.2",
+    domain: 6,
+    title: "Architecture Decision Records",
+    objective: "Evaluating a draft architecture decision record against a stakeholder constraint it fails to address, and selecting the revision that makes the trade-off and its residual risk explicit without overstating certainty about model behavior.",
+    intro: `An ADR (architecture decision record) records why a design was chosen. On the exam, a draft ADR <b>misses a stakeholder's constraint</b> or <b>overstates certainty</b> about model behavior. Choose the revision that names the trade-off and residual risk honestly.`,
+    know: [
+      { h: "ADR anatomy", html: `<ol><li><b>Context:</b> the problem, stakeholders and constraints (including the one being tested).</li><li><b>Decision:</b> what was chosen.</li><li><b>Alternatives considered:</b> and why each was rejected.</li><li><b>Consequences:</b> the trade-offs accepted (cost, latency, feature lag, ownership).</li><li><b>Residual risk:</b> what can still go wrong, how likely, how it's monitored, and who owns it.</li></ol>` },
+      { h: "Calibrated language", html: `<table><thead><tr><th>Overstated</th><th>Calibrated</th></tr></thead><tbody>
+        <tr><td>'The model will never return PII.'</td><td>'Redaction plus output filtering; 0 leaks in 5,000 red-team cases; production sampling weekly; incident runbook X.'</td></tr>
+        <tr><td>'Claude always follows the format.'</td><td>'Structured outputs enforce the schema; semantic correctness is 96% on the eval set.'</td></tr></tbody></table>` }
+    ],
+    example: { title: "Worked example", html: `<p>A draft ADR picks the first-party API for its features but ignores Legal's constraint that inputs stay in the company's cloud. The revision either changes the decision (cloud surface, with feature lag accepted) or records Legal's explicit acceptance with the risk stated. It must not claim ZDR 'addresses residency'.</p>` },
+    inExam: `Choose the revision that adds the missing constraint, states the trade-off accepted for it, and describes model behavior in measured, monitored terms.`,
+    traps: [
+      { t: "Certainty language", d: "'Will always', 'never', 'guaranteed' about model outputs." },
+      { t: "Burying the constraint", d: "Mentioning it without stating how the decision handles it." },
+      { t: "Over-hedging", d: "Vague 'AI may be wrong sometimes' without metrics or monitoring is also weak." }
+    ],
+    rules: [
+      ["Draft ignores a stakeholder constraint", "Add it to the context and state the trade-off accepted for it"],
+      ["Draft claims certainty about model behavior", "Replace with measured rates, controls and monitoring"]
+    ],
+    terms: [
+      ["ADR", "Architecture decision record: a short document capturing a decision, its context, alternatives and consequences."],
+      ["Calibrated claim", "A statement about model behavior backed by measured rates and monitoring rather than absolutes."]
+    ],
+    check: {
+      q: "An ADR states: 'We chose Haiku; quality will be identical to Opus for our use case.' The CFO's constraint was cost; the support lead's was a quality floor of 92%. Best revision?",
+      options: ["Keep the wording; it is confident", "'Chose Haiku for cost (≈X% lower). On our 1,200-case eval Haiku scores 93.1% against a 92% floor (Opus 95.4%). Residual risk: a 1.1-point margin, monitored weekly with an automatic route to a larger tier if the score falls below 92%.'", "Remove the quality claim entirely", "Say 'quality may vary'"],
+      answer: 1,
+      why: "It addresses both stakeholders' constraints, states the trade-off with numbers, and makes the residual risk and its monitoring explicit."
+    },
+    exercise: {
+      title: "ADR rewrite",
+      minutes: 20,
+      steps: [
+        ["Write a one-page ADR for a past decision.", "Practice the format.", "Five sections filled in."],
+        ["List every stakeholder constraint and check each is addressed.", "This is the gap the exam tests.", "No constraint missing."],
+        ["Replace every absolute with a measured claim plus monitoring.", "Calibrated certainty.", "Zero 'always' or 'never' statements."]
+      ]
+    },
+    sources: [["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"]]
+  },
+  {
+    id: "6.3",
+    domain: 6,
+    title: "Operational Handoff Completeness",
+    objective: "Identifying the missing assumption, dependency, or runbook element in a handoff package that would block the team receiving a Claude system entering operation, and specifying the documentation that closes the gap.",
+    intro: `A Claude system moves from the build team to operations. Find the missing piece that would <b>block the receiving team</b> on day one or during the first incident: an unstated assumption, an unowned dependency, or a missing runbook entry.`,
+    know: [
+      { h: "Handoff package checklist", html: `<table><thead><tr><th>Area</th><th>Must include</th></tr></thead><tbody>
+        <tr><td>Assumptions</td><td>Traffic profile, input types and languages, data sources and freshness, quality floor and eval thresholds</td></tr>
+        <tr><td>Dependencies</td><td>Model IDs and versions with <b>deprecation and retirement dates</b>; surfaces and regions; MCP servers and their owners, SLAs and escalation contacts; external APIs and quotas</td></tr>
+        <tr><td>Secrets and access</td><td>Which keys exist, where stored, who owns them, the rotation procedure</td></tr>
+        <tr><td>Runbooks</td><td>Rate limits or overload, provider outage and fallback, quality regression, cost spike, model migration, rollback of a prompt change, security incident (injection, leak)</td></tr>
+        <tr><td>Quality operations</td><td>How to run the eval suite, release gates, prompt version management, monitoring dashboards and alert meanings</td></tr>
+        <tr><td>Ownership</td><td>On-call, escalation paths, decision owners for prompt or model changes</td></tr></tbody></table>` }
+    ],
+    example: { title: "Worked example", html: `<p>The handoff includes diagrams and dashboards. In week one an alert fires for a 40% refusal-rate spike, and ops doesn't know whether it's normal or what to do. Missing: a runbook entry explaining the alert, likely causes (prompt change, new input type), diagnostic steps, and who decides on a rollback.</p>` },
+    inExam: `Pick the item that would actually <b>block operations</b>: an unowned dependency, an undocumented retirement date, or a missing runbook for a likely incident. More diagrams or a chatbot over the docs don't close a content gap.`,
+    traps: [
+      { t: "Diagrams instead of runbooks", d: "Structure doesn't say what to do or whom to call." },
+      { t: "Indefinite build-team support", d: "Defeats the handoff." },
+      { t: "Undocumented model lifecycle", d: "Missing retirement dates cause surprise outages." }
+    ],
+    rules: [
+      ["Ops can't act on an alert", "Runbook: meaning, causes, steps, decision owner"],
+      ["Unknown dependency owner", "Dependency register with owners, SLAs, contacts"],
+      ["Model retirement surprise", "Model register with deprecation dates and migration procedure"]
+    ],
+    terms: [
+      ["Runbook", "Step-by-step operational procedures for known events and incidents."],
+      ["Dependency register", "A list of external components with owners, versions, SLAs and contacts."],
+      ["Prompt version management", "Versioning, review and rollback for prompts, treated like code."]
+    ],
+    check: {
+      q: "In week two the receiving team learns that the eval suite exists but nobody knows how to run it or what thresholds gate releases. What is missing?",
+      options: ["More architecture diagrams", "A quality-operations runbook: how to run evals, datasets used, pass thresholds per slice, and who approves releases", "A chatbot over the code", "Extending the contractor's engagement"],
+      answer: 1,
+      why: "The gap is operational knowledge for release gating. Documenting how to run evals and what the thresholds are closes it."
+    },
+    exercise: {
+      title: "Handoff audit",
+      minutes: 20,
+      steps: [
+        ["Imagine you're the receiving on-call team for a system you built.", "Take the receiver's view.", "A list of first-week questions."],
+        ["Check each against the six checklist areas.", "Find the blocking gaps.", "At least two gaps."],
+        ["Write the missing runbook or register entry.", "The objective asks for the documentation that closes the gap.", "A concrete document section."]
+      ]
+    },
+    sources: [["Model migration guide", "https://platform.claude.com/docs/en/about-claude/models/migration-guide"], ["Errors (Claude API)", "https://platform.claude.com/docs/en/api/errors"]]
+  }
+);

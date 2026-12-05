@@ -5,7 +5,10 @@ official Exam Guide v1.1 (effective December 7, 2026). It is plain HTML, CSS and
 step, so GitHub Pages can serve it as is.
 
 - **Home**: exam facts, domain weights (with a v1.0 → v1.1 comparison), what the December 2026 blueprint emphasizes, and how to spot distractors.
-- **Study Guide**: the 7 domains with their official objectives and flip-style flashcards.
+- **Exam Guide**: every section of the official guide v1.1 (audience, details, scoring, registration, policies, conduct, NDA, recertification, support).
+- **Curriculum**: 39 lessons, one per official v1.1 objective, grouped by domain, with a sidebar course tree and progress tracking. Each lesson has the official objective, what you need to know, a worked example, "In the exam", traps, decision rules, key terms, a practice scenario, a build exercise and sources. Domain pages add flashcards and your mock exam score for the domain.
+- **Quick Reference**: every decision rule, trap and term per domain, printable.
+- **Glossary**: all lesson terms, searchable and filterable by domain.
 - **Mock Exams**: 120-minute timer, progress saved to `localStorage`, question palette with flags, auto-submit, scaled score (100–1,000, pass 720), percent correct by domain, and a review that explains every option.
 
 ## Files
@@ -15,7 +18,8 @@ step, so GitHub Pages can serve it as is.
 | `index.html` | Page shell and navigation |
 | `styles.css` | Card-based responsive styling |
 | `app.js` | Hash routing, rendering, timer, local storage, scoring, review |
-| `study-data.js` | Exam facts, domains, objectives, flashcards, distractor guide |
+| `study-data.js` | Exam facts, domains, flashcards, distractor guide, exam guide sections |
+| `lessons/d1.js` – `d7.js` | Curriculum lessons (`window.LESSONS`) |
 | `mock-data.js` | Mock exam question bank (`window.MOCK_TESTS`) |
 
 ## Adding Tests 2–10
@@ -25,11 +29,29 @@ top of that file. Each option has a `type` (`correct`, `over-engineered`, `sympt
 `constraint-violator` or `misconception`) and a `why`. `answer` lists the correct keys, and its length
 must equal `select`.
 
+## Lesson format
+
+Each file in `lessons/` pushes objects onto `window.LESSONS`:
+
+```js
+{
+  id: "1.1", domain: 1, title, objective,        // objective = official v1.1 wording
+  intro, know: [{ h, html }], example: { title, html }, inExam,   // trusted HTML
+  traps: [{ t, d }], rules: [[situation, choose]], terms: [[term, definition]],
+  check: { q, options: [4 strings], answer: 0-3, why },
+  exercise: { title, minutes, steps: [[do, why, whatYouShouldSee]] },
+  sources: [[label, url]]
+}
+```
+
+Plain-text fields are escaped when rendered; `intro`, `know[].html`, `example.html` and `inExam` are rendered as HTML.
+The Quick Reference and Glossary are built from `rules`, `traps` and `terms`, so new lessons appear there automatically.
+
 ## Run locally
 
 Open `index.html` in a browser. No server is needed.
 
 ## Notes
 
-- Mock questions are original practice items, not exam content. This site is not affiliated with Anthropic.
+- Lessons and mock questions are original study material, not exam content. This site is not affiliated with Anthropic.
 - The scaled score is a linear approximation. The real exam's scale comes from a standard-setting study.

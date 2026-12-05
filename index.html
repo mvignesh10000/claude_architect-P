@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CCAR-P Study Portal · Claude Certified Architect – Professional</title>
-  <meta name="description" content="Card-based study guide and timed mock exams for the Claude Certified Architect – Professional (CCAR-P) exam, v1.1 blueprint.">
+  <meta name="description" content="Curriculum, exam guide, quick reference, glossary and timed mock exams for the Claude Certified Architect – Professional (CCAR-P) exam, v1.1 blueprint.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,14 +14,21 @@
       <span class="brand-mark">✳</span>
       <span>CCAR-P <span class="brand-sub">Study Portal</span></span>
     </a>
+    <button class="menu" id="menu" aria-label="Toggle course menu">☰ Course</button>
     <nav class="nav">
       <a href="#/" data-route="home">Home</a>
-      <a href="#/study" data-route="study">Study Guide</a>
-      <a href="#/exams" data-route="exam">Mock Exams</a>
+      <a href="#/guide" data-route="guide">Exam Guide</a>
+      <a href="#/learn" data-route="learn">Curriculum</a>
+      <a href="#/reference" data-route="reference">Quick Reference</a>
+      <a href="#/glossary" data-route="glossary">Glossary</a>
+      <a href="#/exams" data-route="exams">Mock Exams</a>
     </nav>
   </header>
 
-  <main id="app" class="container"></main>
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="Course navigation"></aside>
+    <main id="app" class="container"></main>
+  </div>
 
   <footer class="footer">
     Independent study aid. Not affiliated with or endorsed by Anthropic. Mock questions are original practice items, not exam content.
@@ -29,6 +36,13 @@
   </footer>
 
   <script src="study-data.js"></script>
+  <script src="lessons/d1.js"></script>
+  <script src="lessons/d2.js"></script>
+  <script src="lessons/d3.js"></script>
+  <script src="lessons/d4.js"></script>
+  <script src="lessons/d5.js"></script>
+  <script src="lessons/d6.js"></script>
+  <script src="lessons/d7.js"></script>
   <script src="mock-data.js"></script>
   <script src="app.js"></script>
 </body>

@@ -1,0 +1,153 @@
+// Domain 7: Developer Productivity & Operational Enablement (8%).
+(window.LESSONS = window.LESSONS || []).push(
+  {
+    id: "7.1",
+    domain: 7,
+    title: "Packaging and Distributing Claude Code Workflows",
+    objective: "Evaluating how to package and distribute a Claude Code workflow proven on one team across an organization, including plugin contents (skills, hooks, subagents, commands, MCP configuration), marketplace, and managed settings, and deciding which controls are enforced centrally versus left to teams so the workflow stays safe when it runs unattended.",
+    intro: `A workflow that works for one team has to reach forty. <b>Package</b> it (plugin), <b>distribute</b> it (marketplace), and <b>enforce</b> what must hold everywhere (managed settings). Leave convenience to the teams.`,
+    know: [
+      { h: "The building blocks (Claude Code docs)", html: `<table><thead><tr><th>Piece</th><th>What it is</th></tr></thead><tbody>
+        <tr><td>Plugin</td><td>A directory with a manifest (<code>.claude-plugin/plugin.json</code>) bundling skills, agents (subagents), hooks, MCP servers and other components, installed as one unit</td></tr>
+        <tr><td>Marketplace</td><td>A catalog (<code>.claude-plugin/marketplace.json</code>) listing plugins and where to fetch them; tiers are official, community and third-party (including your organization's own)</td></tr>
+        <tr><td>Managed settings</td><td>Organization-controlled settings at the top of the precedence order. They can allowlist or block marketplaces, force-install plugins, enforce permission rules, and disable bypassPermissions mode</td></tr>
+        <tr><td>Install scopes</td><td>User (all your projects), project (committed <code>.claude/settings.json</code>), local (you, in this repo)</td></tr></tbody></table>` },
+      { h: "Central vs. team", html: `<table><thead><tr><th>Enforce centrally (managed)</th><th>Leave to teams</th></tr></thead><tbody>
+        <tr><td>Deny rules for dangerous commands or paths; allowed MCP servers and marketplaces; disabling bypass mode; mandatory safety hooks; force-installed baseline plugin</td><td>Extra skills and slash commands; project CLAUDE.md content; optional plugins from approved marketplaces</td></tr></tbody></table>` },
+      { h: "Unattended runs", html: `<p>For CI or scheduled runs, safety must not depend on a person watching: enforce deny rules and hooks centrally, pre-decide permissions (allow or deny lists), and scope credentials to the job.</p>` },
+      { h: "Footprint", html: `<p>An enabled plugin is part of every session: its skill and agent descriptions use context on every turn, and its MCP servers and hooks run. Distribute lean plugins and disable unused ones.</p>` }
+    ],
+    example: { title: "Worked example", html: `<p>Security requires that no team's Claude Code can write to <code>/infra/prod</code> or use unapproved MCP servers. Teams want their own skills. Package the baseline as a plugin in an internal marketplace; managed settings force-install it, allowlist only the internal and official marketplaces and approved MCP servers, and add deny rules for <code>/infra/prod</code>. Teams add project-scope skills.</p>` },
+    inExam: `'Must hold even if a team edits local settings' → managed settings. 'Distribute and update one workflow to many teams' → plugin + marketplace. CLAUDE.md is advisory, not enforcement.`,
+    traps: [
+      { t: "Copying .claude/ into every repository", d: "Teams can edit or delete it; nothing is enforced." },
+      { t: "CLAUDE.md as enforcement", d: "It's context, not a control." },
+      { t: "Forking Claude Code", d: "Heavy maintenance when plugins and managed settings exist." }
+    ],
+    rules: [
+      ["Control must hold org-wide", "Managed settings (deny rules, marketplace and MCP allowlists, disable bypass)"],
+      ["Share a proven workflow", "Plugin distributed via an internal marketplace"],
+      ["Team-specific convenience", "Project-scope skills and commands"]
+    ],
+    terms: [
+      ["Plugin", "A packaged unit of Claude Code components (skills, agents, hooks, MCP servers, commands) installed together."],
+      ["Plugin marketplace", "A catalog file listing plugins and their sources, added once and installed from by name."],
+      ["Managed settings", "Administrator-controlled Claude Code settings with the highest precedence, used for organization policy."]
+    ],
+    check: {
+      q: "An enterprise wants every developer's Claude Code to use only plugins from its internal marketplace and Anthropic's official one, with a mandatory audit hook. What should it do?",
+      options: ["Email developers the instructions", "Use managed settings to allowlist those marketplaces and force-install a baseline plugin containing the audit hook", "Add the rule to each repository's CLAUDE.md", "Ask teams to install the hook voluntarily"],
+      answer: 1,
+      why: "Organization-wide, non-overridable controls belong in managed settings; the hook ships in a force-installed plugin."
+    },
+    exercise: {
+      title: "Package a workflow",
+      minutes: 30,
+      steps: [
+        ["Create a plugin folder with a manifest, one skill and one hook.", "Learn the structure.", "A plugin that loads with --plugin-dir."],
+        ["Add it to a marketplace.json in a repository.", "Distribution is tested.", "It installs by name@marketplace."],
+        ["Draft a managed-settings policy for what must be central.", "Separate central from team controls.", "A deny-rule and allowlist draft."]
+      ]
+    },
+    sources: [["Plugins overview (Claude Code)", "https://code.claude.com/docs/en/plugins"], ["Settings (Claude Code)", "https://code.claude.com/docs/en/settings"], ["Skills (Claude Code)", "https://code.claude.com/docs/en/skills"]]
+  },
+  {
+    id: "7.2",
+    domain: 7,
+    title: "Agent SDK and Claude Code Configuration",
+    objective: "Configuring the Claude Agent SDK or Claude Code (permission modes such as default, acceptEdits, plan, auto, dontAsk, and bypassPermissions; hooks; subagent definitions; headless or CI operation) to support a team workflow within stated safety and automation guardrails.",
+    intro: `This lesson is about configuration: choosing the <b>permission mode</b>, <b>hooks</b>, <b>subagents</b> and <b>headless setup</b> that let a team automate safely. Read the guardrail in the stem ('no unapproved commands', 'no prompts in CI', 'read-only review') and match it.`,
+    know: [
+      { h: "Permission modes (Claude Code docs)", html: `<table><thead><tr><th>Mode</th><th>What runs without asking</th><th>Best for</th></tr></thead><tbody>
+        <tr><td><code>default</code></td><td>Reads in working directories and actions that need no approval; everything else prompts</td><td>Sensitive work, unfamiliar code</td></tr>
+        <tr><td><code>acceptEdits</code></td><td>Reads, file edits, common filesystem commands</td><td>Iterating on code you're watching</td></tr>
+        <tr><td><code>plan</code></td><td>Reads (analysis and planning, no changes)</td><td>Exploring and planning before changes</td></tr>
+        <tr><td><code>auto</code></td><td>Everything, with a background classifier that blocks risky actions; pauses after repeated blocks</td><td>Long tasks with fewer prompts</td></tr>
+        <tr><td><code>dontAsk</code></td><td>Reads plus pre-approved tools; <b>anything that would prompt is denied</b></td><td>Unattended runs with an explicit allowlist</td></tr>
+        <tr><td><code>bypassPermissions</code></td><td>Everything (deny rules still apply)</td><td><b>Isolated containers or VMs only</b>; no protection against prompt injection; admins can disable it</td></tr></tbody></table>` },
+      { h: "Hooks", html: `<p>Commands that run at lifecycle events such as <code>PreToolUse</code> (can block a tool call), <code>PostToolUse</code> (e.g. run a formatter or tests after edits), <code>UserPromptSubmit</code>, <code>SessionStart</code> and <code>Stop</code>. Hooks are <b>deterministic</b>; CLAUDE.md is advisory.</p>` },
+      { h: "Subagents", html: `<p>Markdown definitions with frontmatter (name, description, tools, model) under <code>.claude/agents/</code>. Each runs in its own context with restricted tools: a read-only reviewer, a test-runner, a researcher.</p>` },
+      { h: "Headless / CI and the Agent SDK", html: `<ul><li><code>claude -p "…"</code> runs non-interactively; combine it with <code>--permission-mode</code>, allowed and disallowed tools, and structured output (<code>--output-format json</code>).</li><li>The Agent SDK gives you the same harness in code, with the same permission, hook and subagent concepts.</li><li>In CI: pre-decide everything (dontAsk + allowlist), scope tokens, and never run bypass mode on a networked runner that holds secrets.</li></ul>` }
+    ],
+    example: { title: "Worked example", html: `<p>Goal: nightly dependency-update PRs. Configuration: headless with <code>dontAsk</code>; allow rules for the package manager, tests and file edits; deny rules for network commands other than the registry, and for <code>git push --force</code>; a PostToolUse hook runs tests after edits; a read-only reviewer subagent summarizes risk; a token scoped to creating PRs only.</p>` },
+    inExam: `'No interactive prompts' plus 'only pre-approved commands' → <b>dontAsk</b> with allow rules. 'Explore without changing anything' → <b>plan</b>. 'Must always happen' → a <b>hook</b>. bypassPermissions only in an isolated sandbox.`,
+    traps: [
+      { t: "bypassPermissions in CI with secrets", d: "No protection against injection; meant only for isolated environments." },
+      { t: "auto = pre-approved", d: "In auto mode a classifier decides at runtime. That's different from security pre-approving each command." },
+      { t: "default in headless", d: "There's no human to answer prompts." },
+      { t: "CLAUDE.md for must-happen rules", d: "Use hooks for deterministic behavior." }
+    ],
+    rules: [
+      ["Unattended run, only approved commands", "dontAsk + allow and deny rules"],
+      ["Read-only analysis", "plan mode, or a subagent with read-only tools"],
+      ["Must run a check after every edit", "PostToolUse hook"],
+      ["Must block a dangerous action", "Deny rule or a PreToolUse hook"],
+      ["Fully isolated, throwaway sandbox", "bypassPermissions acceptable"]
+    ],
+    terms: [
+      ["Permission mode", "Claude Code's setting for which actions run without asking: default, acceptEdits, plan, auto, dontAsk, bypassPermissions."],
+      ["Hook", "A command Claude Code runs at a lifecycle event, enabling deterministic checks and automation."],
+      ["Headless mode", "Running Claude Code non-interactively (claude -p) for scripts and CI."],
+      ["Claude Agent SDK", "Claude Code's agent harness as a library for building your own agents."]
+    ],
+    check: {
+      q: "A team wants Claude Code to analyze a legacy repository and produce a migration plan; under no circumstances may it modify files during this phase. Configuration?",
+      options: ["acceptEdits", "plan mode", "bypassPermissions in a container", "auto mode"],
+      answer: 1,
+      why: "Plan mode is for analysis and planning without modifications. The others allow edits."
+    },
+    exercise: {
+      title: "CI agent config",
+      minutes: 30,
+      steps: [
+        ["Write a settings file with allow and deny rules for a lint-fix task.", "Permission rules are tested.", "Explicit allow and deny lists."],
+        ["Add a PostToolUse hook that runs the linter.", "Deterministic checks.", "The hook fires after edits."],
+        ["Run claude -p in dontAsk mode with JSON output.", "Headless operation.", "No prompts; disallowed actions denied."]
+      ]
+    },
+    sources: [["Permission modes", "https://code.claude.com/docs/en/permission-modes"], ["Hooks guide", "https://code.claude.com/docs/en/hooks-guide"], ["Subagents", "https://code.claude.com/docs/en/sub-agents"], ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"]]
+  },
+  {
+    id: "7.3",
+    domain: 7,
+    title: "Accountability for AI-Generated Code",
+    objective: "Analyzing the review and accountability process of a team adopting AI-assisted development, and identifying the control that preserves human ownership of AI-generated code.",
+    intro: `AI tools multiply code output; review capacity and ownership don't scale automatically. Identify the control that keeps a <b>named human accountable</b> for every change that merges.`,
+    know: [
+      { h: "Controls that preserve ownership", html: `<ul><li><b>Named author accountability:</b> the developer who prompted the change owns it as if they had written it.</li><li><b>Required human approval</b> via branch protection and CODEOWNERS, especially for sensitive paths (authentication, payments, infrastructure).</li><li><b>Reviewable PR size:</b> split large AI-generated changes so review is real.</li><li><b>Automated gates</b> (tests, static analysis, security scans) in CI to support, not replace, review.</li><li><b>Transparency:</b> mark AI involvement (e.g. co-author trailers). This helps auditing but isn't accountability by itself.</li></ul>` },
+      { h: "What doesn't preserve ownership", html: `<ul><li>AI reviewers approving AI-written code with no human approval.</li><li>Rubber-stamp reviews of huge PRs.</li><li>Attribution alone.</li><li>Banning the tools: this loses the productivity and pushes use underground.</li></ul>` }
+    ],
+    example: { title: "Worked example", html: `<p>A fintech's AI-assisted PRs grew 3× and an injection flaw shipped in payments code. Controls: CODEOWNERS requires a payments engineer's approval; PRs over 400 lines must be split; SAST is mandatory in CI; the author must explain the change in the PR description. AI review bots stay as an extra signal only.</p>` },
+    inExam: `Choose the control that puts a <b>specific, qualified human</b> in the approval path, not one that adds AI review, labels, or bans.`,
+    traps: [
+      { t: "AI approving AI", d: "Doesn't create human ownership." },
+      { t: "Attribution as accountability", d: "Visibility, not responsibility." },
+      { t: "Banning AI", d: "Breaks the productivity constraint." }
+    ],
+    rules: [
+      ["Ownership unclear after an AI-assisted incident", "Named author plus required qualified approval (CODEOWNERS and branch protection)"],
+      ["Reviews became rubber stamps", "Enforce reviewable PR size; automated gates support review"]
+    ],
+    terms: [
+      ["CODEOWNERS", "A repository file assigning required reviewers to paths."],
+      ["Branch protection", "Repository rules requiring reviews or checks before merging."],
+      ["Human ownership", "A named person accountable for the correctness and consequences of merged code."]
+    ],
+    check: {
+      q: "After adopting Claude Code, a team's infra changes are merged by whoever is online, often without infra expertise. Which control best preserves ownership?",
+      options: ["An AI bot must approve infra PRs", "CODEOWNERS for infra paths with branch protection requiring an infra owner's approval", "Add 'AI-generated' labels", "Ban Claude Code for infra"],
+      answer: 1,
+      why: "It puts a qualified, named human in the required approval path for the sensitive area while keeping the productivity gains."
+    },
+    exercise: {
+      title: "Ownership controls",
+      minutes: 15,
+      steps: [
+        ["List your repository's sensitive paths.", "Ownership matters most there.", "A path list."],
+        ["Write CODEOWNERS entries and branch-protection rules for them.", "Required qualified approval.", "Rules ready to apply."],
+        ["Set a PR size guideline and CI gates.", "Make review meaningful.", "A policy note."]
+      ]
+    },
+    sources: [["Claude Code settings", "https://code.claude.com/docs/en/settings"]]
+  }
+);

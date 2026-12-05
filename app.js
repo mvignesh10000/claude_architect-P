@@ -2,8 +2,11 @@
   "use strict";
 
   const app = document.getElementById("app");
+  const sidebar = document.getElementById("sidebar");
   const STORE_PREFIX = "ccarp:v1:";
+  const DONE_KEY = STORE_PREFIX + "done";
   const PASS_SCORE = 720;
+  const LESSONS = window.LESSONS;
   const TYPE_LABELS = {
     "correct": "Correct answer",
     "over-engineered": "Over-engineered",
@@ -17,9 +20,16 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const domainById = (id) => window.DOMAINS.find((d) => d.id === id);
   const testById = (id) => window.MOCK_TESTS.find((t) => t.id === id);
+  const lessonsOf = (d) => LESSONS.filter((l) => l.domain === d);
   const load = (testId) => JSON.parse(localStorage.getItem(STORE_PREFIX + testId) || "null");
   const save = (testId, attempt) => localStorage.setItem(STORE_PREFIX + testId, JSON.stringify(attempt));
   const clear = (testId) => localStorage.removeItem(STORE_PREFIX + testId);
+  const getDone = () => new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
+  const setDone = (id, on) => {
+    const s = getDone();
+    on ? s.add(id) : s.delete(id);
+    localStorage.setItem(DONE_KEY, JSON.stringify([...s]));
+  };
   const fmtTime = (ms) => {
     const t = Math.max(0, Math.floor(ms / 1000));
     const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
@@ -30,31 +40,82 @@
     return `<span class="chip" style="--c:${d.color}">D${d.id} · ${esc(d.short)}</span>`;
   };
   const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+  const lessonHref = (l) => `#/learn/${l.domain}/${l.id}`;
+  const progressBar = (n, total, color) =>
+    `<span class="pbar"><span style="width:${total ? (n / total) * 100 : 0}%;${color ? "background:" + color : ""}"></span></span>`;
+
+  // Percent correct per domain across every submitted mock exam.
+  function mockStats() {
+    const byDomain = {};
+    window.MOCK_TESTS.forEach((t) => {
+      const a = load(t.id);
+      if (!a || !a.result) return;
+      Object.entries(a.result.byDomain).forEach(([d, b]) => {
+        byDomain[d] = byDomain[d] || { correct: 0, total: 0 };
+        byDomain[d].correct += b.correct;
+        byDomain[d].total += b.total;
+      });
+    });
+    return byDomain;
+  }
 
   function stopTimer() {
     if (timerHandle) clearInterval(timerHandle);
     timerHandle = null;
   }
 
-  function setActiveNav(route) {
-    document.querySelectorAll(".nav a").forEach((a) => {
-      a.classList.toggle("active", route.startsWith(a.dataset.route));
-    });
-  }
-
   // ---------- router ----------
   function router() {
     stopTimer();
     const hash = location.hash.replace(/^#\/?/, "");
-    const [view, param] = hash.split("/");
-    setActiveNav(view === "review" ? "exam" : view || "home");
-    window.scrollTo(0, 0);
-    if (view === "study" && param) return renderDomain(Number(param));
-    if (view === "study") return renderStudy();
-    if (view === "exams") return renderExams();
-    if (view === "exam" && testById(param)) return renderExam(param);
-    if (view === "review" && testById(param)) return renderReview(param);
-    renderHome();
+    const [view, p1, p2] = hash.split("/");
+    if (view === "study") { location.replace("#/learn" + (p1 ? "/" + p1 : "")); return; }
+    const nav = { "": "home", review: "exams", exam: "exams" }[view] ?? view;
+    document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("active", a.dataset.route === nav));
+    const withSidebar = ["learn", "reference", "glossary", "guide"].includes(view);
+    document.body.classList.toggle("has-sidebar", withSidebar);
+    document.body.classList.remove("sidebar-open");
+    window.scrollTo({ top: 0, behavior: "instant" });
+
+    if (view === "guide") renderGuide();
+    else if (view === "learn" && p2 && LESSONS.some((l) => l.id === p2)) renderLesson(p2);
+    else if (view === "learn" && domainById(Number(p1))) renderDomain(Number(p1));
+    else if (view === "learn") renderLearn();
+    else if (view === "reference") renderReference(domainById(Number(p1)) ? Number(p1) : null);
+    else if (view === "glossary") renderGlossary();
+    else if (view === "exams") renderExams();
+    else if (view === "exam" && testById(p1)) renderExam(p1);
+    else if (view === "review" && testById(p1)) renderReview(p1);
+    else renderHome();
+    if (withSidebar) renderSidebar(view, Number(p1) || null, p2 || null);
+  }
+
+  // ---------- sidebar ----------
+  function renderSidebar(view, domainId, lessonId) {
+    const done = getDone();
+    sidebar.innerHTML = `
+      <div class="sb-progress">
+        <div class="sb-progress-top"><b>Your progress</b><span>${done.size}/${LESSONS.length} lessons</span></div>
+        ${progressBar(done.size, LESSONS.length)}
+      </div>
+      <a class="sb-link ${view === "guide" ? "current" : ""}" href="#/guide">📘 Exam Guide (v1.1)</a>
+      <a class="sb-link ${view === "learn" && !domainId ? "current" : ""}" href="#/learn">🧭 Curriculum overview</a>
+      ${window.DOMAINS.map((d) => {
+        const ls = lessonsOf(d.id);
+        const n = ls.filter((l) => done.has(l.id)).length;
+        return `
+          <details class="sb-domain" style="--c:${d.color}" ${domainId === d.id ? "open" : ""}>
+            <summary><span class="sb-dnum">${d.id}</span><span class="sb-dname">${esc(d.short)}</span><span class="sb-dmeta">${n}/${ls.length} · ${d.weight}%</span></summary>
+            <a class="sb-lesson ${view === "learn" && domainId === d.id && !lessonId ? "current" : ""}" href="#/learn/${d.id}">Domain overview</a>
+            ${ls.map((l) => `
+              <a class="sb-lesson ${l.id === lessonId ? "current" : ""} ${done.has(l.id) ? "done" : ""}" href="${lessonHref(l)}">
+                <span class="tick">${done.has(l.id) ? "✓" : ""}</span><span>${l.id} ${esc(l.title)}</span>
+              </a>`).join("")}
+          </details>`;
+      }).join("")}
+      <a class="sb-link ${view === "reference" ? "current" : ""}" href="#/reference">📋 Quick Reference</a>
+      <a class="sb-link ${view === "glossary" ? "current" : ""}" href="#/glossary">🔤 Glossary</a>
+      <a class="sb-link" href="#/exams">⏱ Mock Exams</a>`;
   }
 
   // ---------- home ----------
@@ -62,14 +123,16 @@
     const F = window.EXAM_FACTS;
     const W = window.WEIGHT_CHANGES;
     const ex = window.DISTRACTOR_EXAMPLE;
+    const done = getDone();
     app.innerHTML = `
       <section class="hero">
         <p class="eyebrow">${esc(F.guideVersion)}</p>
         <h1>Claude Certified Architect – Professional</h1>
-        <p class="lead">An exam-focused study portal for <b>CCAR-P</b>: card-based notes for all seven domains, a guide to the exam's distractor patterns, and timed mock exams with option-by-option feedback.</p>
+        <p class="lead">An exam-focused study portal for <b>CCAR-P</b>: a ${LESSONS.length}-lesson curriculum mapped one-to-one to the official objectives, the full exam guide, a quick reference, a glossary, and timed mock exams with option-by-option feedback.</p>
         <div class="hero-actions">
-          <a class="btn primary" href="#/exams">Start a mock exam</a>
-          <a class="btn" href="#/study">Open the study guide</a>
+          <a class="btn primary" href="#/learn">${done.size ? `Continue learning (${done.size}/${LESSONS.length})` : "Start the curriculum"}</a>
+          <a class="btn" href="#/guide">Read the exam guide</a>
+          <a class="btn" href="#/exams">Take a mock exam</a>
         </div>
       </section>
 
@@ -82,13 +145,13 @@
             ${f.note ? `<div class="fact-note">${esc(f.note)}</div>` : ""}
           </div>`).join("")}
       </div>
-      <p class="muted small">${esc(F.retake)} ${esc(F.scoreReport)}</p>
+      <p class="muted small">${esc(F.retake)} ${esc(F.scoreReport)} <a href="#/guide">Full exam details →</a></p>
 
       <h2 class="section-title">Domain weights</h2>
       <div class="card">
         <div class="weights">
           ${window.DOMAINS.map((d) => `
-            <a class="weight-row" href="#/study/${d.id}">
+            <a class="weight-row" href="#/learn/${d.id}">
               <span class="weight-name">D${d.id} · ${esc(d.name)}</span>
               <span class="weight-bar"><span style="width:${d.weight * 4}%;background:${d.color}"></span></span>
               <span class="weight-pct">${d.weight}%</span>
@@ -168,39 +231,98 @@
     });
   }
 
-  // ---------- study ----------
-  function renderStudy() {
+  // ---------- exam guide ----------
+  function renderGuide() {
+    const G = window.EXAM_GUIDE;
     app.innerHTML = `
-      <h1 class="page-title">Study Guide: the 7 official domains</h1>
-      <p class="lead">Each domain lists the official objectives from the v1.1 exam guide, followed by flashcards. Click a card to flip it.</p>
+      <nav class="crumbs"><a href="#/">Home</a> › Exam Guide</nav>
+      <h1 class="page-title">CCAR-P Exam Guide, summarized</h1>
+      <p class="lead">Everything in the official <b>Exam Guide v1.1</b> (effective December 7, 2026), section by section: who the exam is for, the format, scoring, registration, policies and recertification. The objectives themselves are the <a href="#/learn">curriculum lessons</a>.</p>
+      <div class="card toc">
+        <b>Contents</b>
+        <ol>${G.map((s) => `<li><a href="#/guide" data-jump="${s.id}">${esc(s.title.replace(/^\d+\.\s*/, ""))}</a></li>`).join("")}</ol>
+      </div>
+      ${G.map((s) => `
+        <section class="card guide-sec" id="g-${s.id}">
+          <h2>${esc(s.title)}</h2>
+          ${s.table
+            ? `<table class="kv">${s.table.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>`
+            : s.html}
+        </section>`).join("")}`;
+    app.querySelectorAll("[data-jump]").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      document.getElementById("g-" + a.dataset.jump).scrollIntoView({ behavior: "smooth" });
+    }));
+  }
+
+  // ---------- curriculum overview ----------
+  function renderLearn() {
+    const done = getDone();
+    const cards = window.DOMAINS.reduce((n, d) => n + d.cards.length, 0);
+    app.innerHTML = `
+      <nav class="crumbs"><a href="#/">Home</a> › Curriculum</nav>
+      <h1 class="page-title">CCAR-P Curriculum</h1>
+      <p class="stat-line">${LESSONS.length} lessons · 7 domains · ${cards} flashcards · ${glossaryTerms().length} glossary terms</p>
+      <p class="lead">One lesson per official v1.1 objective. Each lesson gives the official objective, what you need to know, a worked example, how it shows up in the exam, the traps, a practice scenario, a hands-on build exercise and sources in the official documentation.</p>
+      <div class="card how">
+        <h3>How to use this curriculum</h3>
+        <ol>
+          <li>Work through the domains in order, or start with the heaviest: <b>D3 Integration (21%)</b> and <b>D1 Solution Design (18%)</b>.</li>
+          <li>In each lesson, answer the practice scenario before reading the explanation, then mark the lesson complete.</li>
+          <li>Do the build exercises. The exam presents configs, logs, traces and eval results, and hands-on practice is the fastest way to read them.</li>
+          <li>Revise with the <a href="#/reference">Quick Reference</a> and <a href="#/glossary">Glossary</a>, then sit a timed <a href="#/exams">mock exam</a>. Your mock results appear on each domain page.</li>
+        </ol>
+        <div class="overall">${progressBar(done.size, LESSONS.length)}<span>${done.size}/${LESSONS.length} lessons complete</span></div>
+      </div>
       <div class="grid domains">
-        ${window.DOMAINS.map((d) => `
-          <a class="card domain-card" href="#/study/${d.id}" style="--c:${d.color}">
-            <div class="domain-top"><span class="domain-num">D${d.id}</span><span class="domain-weight">${d.weight}%</span></div>
-            <h3>${esc(d.name)}</h3>
-            <p>${esc(d.summary)}</p>
-            <div class="domain-meta">${d.objectives.length} objectives · ${d.cards.length} flashcards</div>
-          </a>`).join("")}
+        ${window.DOMAINS.map((d) => {
+          const ls = lessonsOf(d.id);
+          const n = ls.filter((l) => done.has(l.id)).length;
+          return `
+            <a class="card domain-card" href="#/learn/${d.id}" style="--c:${d.color}">
+              <div class="domain-top"><span class="domain-num">DOMAIN ${d.id}</span><span class="domain-weight">${d.weight}%</span></div>
+              <h3>${esc(d.name)}</h3>
+              <p>${esc(d.summary)}</p>
+              <div class="domain-meta">${ls.length} lessons · ${d.cards.length} flashcards</div>
+              <div class="overall">${progressBar(n, ls.length, d.color)}<span>${n}/${ls.length}</span></div>
+            </a>`;
+        }).join("")}
       </div>`;
   }
 
+  // ---------- domain ----------
   function renderDomain(id) {
     const d = domainById(id);
-    if (!d) return renderStudy();
+    const ls = lessonsOf(id);
+    const done = getDone();
+    const n = ls.filter((l) => done.has(l.id)).length;
     const prev = domainById(id - 1), next = domainById(id + 1);
+    const stat = mockStats()[id];
     app.innerHTML = `
-      <a class="back" href="#/study">← All domains</a>
+      <nav class="crumbs"><a href="#/learn">Curriculum</a> › Domain ${d.id}</nav>
       <div class="domain-header" style="--c:${d.color}">
-        <span class="domain-num">Domain ${d.id}</span>
+        <span class="domain-num">DOMAIN ${d.id}</span>
         <h1>${esc(d.name)}</h1>
         <span class="weight-pill">${d.weight}% of scored items</span>
         <p class="lead">${esc(d.summary)}</p>
+        <div class="overall">${progressBar(n, ls.length, d.color)}<span>${n}/${ls.length} lessons complete</span></div>
       </div>
 
-      <h2 class="section-title">Official objectives</h2>
-      <div class="grid objectives">
-        ${d.objectives.map(([t, desc]) => `
-          <div class="card objective" style="--c:${d.color}"><h4>${esc(t)}</h4><p>${esc(desc)}</p></div>`).join("")}
+      <h2 class="section-title">Lessons</h2>
+      <ol class="lesson-list">
+        ${ls.map((l) => `
+          <li><a class="card lesson-row ${done.has(l.id) ? "done" : ""}" href="${lessonHref(l)}" style="--c:${d.color}">
+            <span class="lr-num">${l.id}</span>
+            <span class="lr-body"><b>${esc(l.title)}</b><span class="lr-obj">${esc(l.objective)}</span></span>
+            <span class="lr-tick">${done.has(l.id) ? "✓ Done" : "→"}</span>
+          </a></li>`).join("")}
+      </ol>
+
+      <h2 class="section-title">Your mock exam performance</h2>
+      <div class="card">
+        ${stat
+          ? `<div class="weight-row static"><span class="weight-name">D${d.id} across submitted mock exams</span>${progressBar(stat.correct, stat.total, d.color)}<span class="weight-pct">${Math.round((stat.correct / stat.total) * 100)}% <span class="muted small">(${stat.correct}/${stat.total})</span></span></div>`
+          : `<p class="muted">No submitted mock exams yet. <a href="#/exams">Take one</a> to see your score for this domain.</p>`}
       </div>
 
       <h2 class="section-title">Flashcards <span class="muted small">(click to flip)</span></h2>
@@ -212,9 +334,10 @@
           </button>`).join("")}
       </div>
 
+      <p><a class="btn" href="#/reference/${d.id}">📋 Quick reference for Domain ${d.id}</a></p>
       <div class="pager">
-        ${prev ? `<a class="btn" href="#/study/${prev.id}">← D${prev.id} ${esc(prev.short)}</a>` : "<span></span>"}
-        ${next ? `<a class="btn" href="#/study/${next.id}">D${next.id} ${esc(next.short)} →</a>` : `<a class="btn primary" href="#/exams">Take a mock exam →</a>`}
+        ${prev ? `<a class="btn" href="#/learn/${prev.id}">← D${prev.id} ${esc(prev.short)}</a>` : "<span></span>"}
+        ${next ? `<a class="btn" href="#/learn/${next.id}">D${next.id} ${esc(next.short)} →</a>` : `<a class="btn primary" href="#/exams">Take a mock exam →</a>`}
       </div>`;
 
     app.querySelectorAll(".flashcard").forEach((card) => {
@@ -223,6 +346,193 @@
         card.setAttribute("aria-pressed", String(flipped));
       });
     });
+  }
+
+  // ---------- lesson ----------
+  function renderLesson(lessonId) {
+    const i = LESSONS.findIndex((l) => l.id === lessonId);
+    const l = LESSONS[i];
+    const d = domainById(l.domain);
+    const prev = LESSONS[i - 1], next = LESSONS[i + 1];
+    const isDone = getDone().has(l.id);
+    // Rotate the practice options by a per-lesson offset so the answer isn't always in the same slot.
+    const shift = [...l.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
+    const order = [0, 1, 2, 3].map((k) => (k + shift) % 4);
+    const doneBtn = (cls) => `<button class="btn ${isDone ? "done" : "primary"} ${cls}" data-done>${isDone ? "✓ Completed" : "Mark complete"}</button>`;
+
+    app.innerHTML = `
+      <nav class="crumbs"><a href="#/learn">Curriculum</a> › <a href="#/learn/${d.id}">Domain ${d.id}</a> › Task ${l.id}</nav>
+      <header class="lesson-head" style="--c:${d.color}">
+        <span class="domain-num">Domain ${d.id} · Task ${l.id}</span>
+        <h1>${esc(l.title)}</h1>
+        <div class="lesson-actions">${doneBtn("")}<span class="muted small">${esc(d.name)} · ${d.weight}% of the exam</span></div>
+      </header>
+
+      <div class="callout objective-box"><span class="callout-label">Official exam objective (v1.1)</span><p>${esc(l.objective)}</p></div>
+      <div class="lesson-intro">${l.intro}</div>
+
+      <h2 class="section-title">What you need to know</h2>
+      ${l.know.map((k) => `<section class="card know"><h3>${esc(k.h)}</h3>${k.html}</section>`).join("")}
+
+      <div class="callout example-box"><span class="callout-label">${esc(l.example.title)}</span>${l.example.html}</div>
+      <div class="callout exam-box"><span class="callout-label">In the exam</span><p>${l.inExam}</p></div>
+
+      <h2 class="section-title">Exam traps</h2>
+      <div class="grid traps">
+        ${l.traps.map((t) => `<div class="trap"><b>⚠ ${esc(t.t)}</b><p>${esc(t.d)}</p></div>`).join("")}
+      </div>
+
+      <h2 class="section-title">Decision rules</h2>
+      <table class="rules">
+        <thead><tr><th>If the scenario says…</th><th>Choose…</th></tr></thead>
+        <tbody>${l.rules.map(([s, c]) => `<tr><td>${esc(s)}</td><td>${esc(c)}</td></tr>`).join("")}</tbody>
+      </table>
+
+      <h2 class="section-title">Key terms</h2>
+      <dl class="terms">${l.terms.map(([t, def]) => `<div><dt>${esc(t)}</dt><dd>${esc(def)}</dd></div>`).join("")}</dl>
+
+      <h2 class="section-title">Practice scenario</h2>
+      <div class="card practice">
+        <p class="stem">${esc(l.check.q)}</p>
+        <div class="options">
+          ${order.map((k, pos) => `
+            <label class="option"><input type="radio" name="pc" value="${k}">
+              <span class="opt-key">${"ABCD"[pos]}</span><span class="opt-text">${esc(l.check.options[k])}</span></label>`).join("")}
+        </div>
+        <button class="btn primary" id="check" disabled>Check answer</button>
+        <div class="feedback" id="feedback" hidden></div>
+      </div>
+
+      <h2 class="section-title">Build exercise</h2>
+      <div class="card exercise">
+        <div class="ex-top"><b>${esc(l.exercise.title)}</b><span class="chip" style="--c:${d.color}">⏱ ${l.exercise.minutes} min</span></div>
+        <table class="rules">
+          <thead><tr><th>#</th><th>Do</th><th>Why</th><th>What you should see</th></tr></thead>
+          <tbody>${l.exercise.steps.map(([a, b, c], n) => `<tr><td>${n + 1}</td><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join("")}</tbody>
+        </table>
+      </div>
+
+      <h2 class="section-title">Sources</h2>
+      <ul class="sources">${l.sources.map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a></li>`).join("")}</ul>
+
+      <div class="lesson-foot">
+        ${prev ? `<a class="btn" href="${lessonHref(prev)}">← ${prev.id} ${esc(prev.title)}</a>` : "<span></span>"}
+        ${doneBtn("")}
+        ${next ? `<a class="btn" href="${lessonHref(next)}">${next.id} ${esc(next.title)} →</a>` : `<a class="btn primary" href="#/exams">Mock exams →</a>`}
+      </div>`;
+
+    app.querySelectorAll("[data-done]").forEach((b) => b.addEventListener("click", () => {
+      setDone(l.id, !getDone().has(l.id));
+      const y = window.scrollY;
+      router();
+      window.scrollTo({ top: y, behavior: "instant" });
+    }));
+
+    const check = app.querySelector("#check");
+    const fb = app.querySelector("#feedback");
+    app.querySelectorAll('input[name="pc"]').forEach((inp) => inp.addEventListener("change", () => {
+      check.disabled = false;
+      app.querySelectorAll(".practice .option").forEach((lbl) => lbl.classList.toggle("selected", lbl.querySelector("input").checked));
+    }));
+    check.addEventListener("click", () => {
+      const pick = Number(app.querySelector('input[name="pc"]:checked').value);
+      const ok = pick === l.check.answer;
+      app.querySelectorAll(".practice .option").forEach((lbl) => {
+        const k = Number(lbl.querySelector("input").value);
+        lbl.classList.toggle("is-answer", k === l.check.answer);
+        lbl.classList.toggle("is-wrong-pick", k === pick && !ok);
+      });
+      fb.hidden = false;
+      fb.className = "feedback " + (ok ? "ok" : "bad");
+      fb.innerHTML = `<b>${ok ? "✓ Correct." : `✗ Not quite. The answer is ${"ABCD"[order.indexOf(l.check.answer)]}.`}</b> ${esc(l.check.why)}`;
+    });
+  }
+
+  // ---------- quick reference ----------
+  function renderReference(only) {
+    const ds = only ? [domainById(only)] : window.DOMAINS;
+    app.innerHTML = `
+      <nav class="crumbs"><a href="#/learn">Curriculum</a> › Quick Reference</nav>
+      <div class="page-head">
+        <h1 class="page-title">Quick Reference</h1>
+        <button class="btn no-print" id="print">🖨 Print / save as PDF</button>
+      </div>
+      <p class="lead">Every decision rule, trap and key term from the lessons, on one page per domain.</p>
+      <div class="tabs no-print">
+        <a class="btn small ${only ? "" : "active"}" href="#/reference">All domains</a>
+        ${window.DOMAINS.map((d) => `<a class="btn small ${only === d.id ? "active" : ""}" href="#/reference/${d.id}">D${d.id}</a>`).join("")}
+      </div>
+      ${ds.map((d) => {
+        const ls = lessonsOf(d.id);
+        const link = (l) => `<a href="${lessonHref(l)}">${l.id}</a>`;
+        return `
+          <section class="ref-domain" style="--c:${d.color}">
+            <h2>Domain ${d.id} · ${esc(d.name)} <span class="weight-pill">${d.weight}%</span></h2>
+            <h3>Decision rules</h3>
+            <table class="rules">
+              <thead><tr><th>If the scenario says…</th><th>Choose…</th><th>Lesson</th></tr></thead>
+              <tbody>${ls.flatMap((l) => l.rules.map(([s, c]) => `<tr><td>${esc(s)}</td><td>${esc(c)}</td><td>${link(l)}</td></tr>`)).join("")}</tbody>
+            </table>
+            <h3>Exam traps</h3>
+            <table class="rules">
+              <thead><tr><th>Trap</th><th>Why it's wrong</th><th>Lesson</th></tr></thead>
+              <tbody>${ls.flatMap((l) => l.traps.map((t) => `<tr><td><b>${esc(t.t)}</b></td><td>${esc(t.d)}</td><td>${link(l)}</td></tr>`)).join("")}</tbody>
+            </table>
+            <h3>Key terms</h3>
+            <dl class="terms">${ls.flatMap((l) => l.terms.map(([t, def]) => `<div><dt>${esc(t)}</dt><dd>${esc(def)}</dd></div>`)).join("")}</dl>
+          </section>`;
+      }).join("")}`;
+    app.querySelector("#print").addEventListener("click", () => window.print());
+  }
+
+  // ---------- glossary ----------
+  function glossaryTerms() {
+    const map = new Map();
+    LESSONS.forEach((l) => l.terms.forEach(([term, def]) => {
+      const key = term.toLowerCase();
+      if (map.has(key)) map.get(key).lessons.push(l);
+      else map.set(key, { term, def, domain: l.domain, lessons: [l] });
+    }));
+    return [...map.values()].sort((a, b) => a.term.localeCompare(b.term, "en", { sensitivity: "base" }));
+  }
+
+  function renderGlossary() {
+    const terms = glossaryTerms();
+    app.innerHTML = `
+      <nav class="crumbs"><a href="#/learn">Curriculum</a> › Glossary</nav>
+      <h1 class="page-title">Glossary</h1>
+      <p class="lead">${terms.length} terms from the curriculum. Each links to the lesson that teaches it.</p>
+      <div class="filters">
+        <input type="search" id="q" placeholder="Search terms and definitions…" aria-label="Search glossary">
+        <select id="dom" aria-label="Filter by domain">
+          <option value="">All domains</option>
+          ${window.DOMAINS.map((d) => `<option value="${d.id}">D${d.id} · ${esc(d.short)}</option>`).join("")}
+        </select>
+        <span class="muted small" id="count"></span>
+      </div>
+      <dl class="terms glossary">
+        ${terms.map((t) => `
+          <div data-text="${esc((t.term + " " + t.def).toLowerCase())}" data-domains="${[...new Set(t.lessons.map((l) => l.domain))].join(" ")}">
+            <dt>${esc(t.term)} ${domainChip(t.domain)}</dt>
+            <dd>${esc(t.def)} <span class="muted small">See ${t.lessons.map((l) => `<a href="${lessonHref(l)}">${l.id}</a>`).join(", ")}</span></dd>
+          </div>`).join("")}
+      </dl>
+      <p class="muted" id="none" hidden>No terms match.</p>`;
+    const q = app.querySelector("#q"), dom = app.querySelector("#dom");
+    const filter = () => {
+      const text = q.value.trim().toLowerCase();
+      let shown = 0;
+      app.querySelectorAll(".glossary > div").forEach((row) => {
+        const hit = (!text || row.dataset.text.includes(text)) && (!dom.value || row.dataset.domains.split(" ").includes(dom.value));
+        row.hidden = !hit;
+        if (hit) shown++;
+      });
+      app.querySelector("#count").textContent = `${shown} shown`;
+      app.querySelector("#none").hidden = shown > 0;
+    };
+    q.addEventListener("input", filter);
+    dom.addEventListener("change", filter);
+    filter();
   }
 
   // ---------- exams list ----------
@@ -322,7 +632,7 @@
         </aside>
       </div>`;
 
-    const go = (i) => { attempt.current = i; save(testId, attempt); renderExam(testId); window.scrollTo(0, 0); };
+    const go = (i) => { attempt.current = i; save(testId, attempt); renderExam(testId); window.scrollTo({ top: 0, behavior: "instant" }); };
 
     app.querySelectorAll(".option input").forEach((input) => {
       input.addEventListener("change", () => {
@@ -447,13 +757,13 @@
             const b = r.byDomain[d.id];
             const pct = Math.round((b.correct / b.total) * 100);
             return `
-              <a class="weight-row" href="#/study/${d.id}" title="Study this domain">
+              <a class="weight-row" href="#/learn/${d.id}" title="Study this domain">
                 <span class="weight-name">D${d.id} · ${esc(d.short)}</span>
                 <span class="weight-bar"><span style="width:${pct}%;background:${d.color}"></span></span>
                 <span class="weight-pct">${pct}% <span class="muted small">(${b.correct}/${b.total})</span></span>
               </a>`;
           }).join("")}
-          <p class="muted small">Click a domain to revise it.</p>
+          <p class="muted small">Click a domain to revise its lessons.</p>
         </div>
       </div>
 
@@ -514,6 +824,7 @@
     });
   }
 
+  document.getElementById("menu").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
   window.addEventListener("hashchange", router);
   router();
 })();
