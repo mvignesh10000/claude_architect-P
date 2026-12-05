@@ -47,7 +47,11 @@
         ["Rewrite each as a measurable target plus a control, or change the architecture.", "The objective asks you to resolve them.", "Revised wording for each."]
       ]
     },
-    sources: [["Reduce latency", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency"]]
+    sources: [
+      ["Reduce latency", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency"],
+      ["Rate limits", "https://platform.claude.com/docs/en/api/rate-limits"],
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"]
+    ]
   },
   {
     id: "6.2",
@@ -91,7 +95,10 @@
         ["Replace every absolute with a measured claim plus monitoring.", "Calibrated certainty.", "Zero 'always' or 'never' statements."]
       ]
     },
-    sources: [["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"]]
+    sources: [
+      ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"]
+    ]
   },
   {
     id: "6.3",
@@ -113,7 +120,7 @@
     traps: [
       { t: "Diagrams instead of runbooks", d: "Structure doesn't say what to do or whom to call." },
       { t: "Indefinite build-team support", d: "Defeats the handoff." },
-      { t: "Undocumented model lifecycle", d: "Missing retirement dates cause surprise outages." }
+      { t: "Undocumented model lifecycle", d: "Missing retirement dates cause surprise outages. Record the dates for the platform you actually run on: Bedrock and Vertex AI set their own, which can differ from Anthropic's." }
     ],
     rules: [
       ["Ops can't act on an alert", "Runbook: meaning, causes, steps, decision owner"],
@@ -140,6 +147,12 @@
         ["Write the missing runbook or register entry.", "The objective asks for the documentation that closes the gap.", "A concrete document section."]
       ]
     },
-    sources: [["Model migration guide", "https://platform.claude.com/docs/en/about-claude/models/migration-guide"], ["Errors (Claude API)", "https://platform.claude.com/docs/en/api/errors"]]
+    sources: [
+      ["Model deprecations", "https://platform.claude.com/docs/en/about-claude/model-deprecations"],
+      ["Migration guides", "https://platform.claude.com/docs/en/about-claude/models/migration-guide"],
+      ["Errors", "https://platform.claude.com/docs/en/api/errors"],
+      ["Rate limits", "https://platform.claude.com/docs/en/api/rate-limits"],
+      ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"]
+    ]
   }
 );

@@ -6,7 +6,7 @@ step, so GitHub Pages can serve it as is.
 
 - **Home**: exam facts, domain weights (with a v1.0 → v1.1 comparison), what the December 2026 blueprint emphasizes, and how to spot distractors.
 - **Exam Guide**: every section of the official guide v1.1 (audience, details, scoring, registration, policies, conduct, NDA, recertification, support).
-- **Curriculum**: 39 lessons, one per official v1.1 objective, grouped by domain, with a sidebar course tree and progress tracking. Each lesson has the official objective, what you need to know, a worked example, "In the exam", traps, decision rules, key terms, a practice scenario, a build exercise and sources. Domain pages add flashcards and your mock exam score for the domain.
+- **Curriculum**: 39 lessons, one per official v1.1 objective, grouped by domain, with a sidebar course tree and progress tracking. Each lesson has the official objective, what you need to know, a worked example, "In the exam", traps, decision rules, key terms, a practice scenario, a build exercise and sources. Domain pages add flashcards (concept, answer and exam tip shown together) and your mock exam score for the domain.
 - **Quick Reference**: every decision rule, trap and term per domain, printable.
 - **Glossary**: all lesson terms, searchable and filterable by domain.
 - **Mock Exams**: 120-minute timer, progress saved to `localStorage`, question palette with flags, auto-submit, scaled score (100–1,000, pass 720), percent correct by domain, and a review that explains every option.
@@ -46,6 +46,7 @@ Each file in `lessons/` pushes objects onto `window.LESSONS`:
 
 Plain-text fields are escaped when rendered; `intro`, `know[].html`, `example.html` and `inExam` are rendered as HTML.
 The Quick Reference and Glossary are built from `rules`, `traps` and `terms`, so new lessons appear there automatically.
+Each lesson's Sources list starts with the official exam guide PDF (`EXAM_FACTS.guideUrl` in `study-data.js`), followed by the lesson's `sources`. Use official Anthropic, Claude Code, MCP or Anthropic Academy pages only, and check that each URL resolves.
 
 ## Run locally
 

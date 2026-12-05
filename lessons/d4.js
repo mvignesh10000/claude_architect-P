@@ -48,7 +48,12 @@
         ["Add one metric to the largest gap.", "This is the objective's 'specify the metric'.", "A new metric with a pass threshold."]
       ]
     },
-    sources: [["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"], ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"]]
+    sources: [
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
+      ["Demystifying evals for AI agents (Anthropic)", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"],
+      ["Reduce hallucinations", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"],
+      ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"]
+    ]
   },
   {
     id: "4.2",
@@ -97,7 +102,11 @@
         ["Choose the code, LLM and human grading mix and the sampling plan.", "This covers the deployed distribution.", "A sampling table matching production proportions."]
       ]
     },
-    sources: [["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"]]
+    sources: [
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
+      ["Demystifying evals for AI agents (Anthropic)", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"],
+      ["Anthropic Academy: Building with the Claude API (prompt evaluation module)", "https://anthropic.skilljar.com/claude-with-the-anthropic-api"]
+    ]
   },
   {
     id: "4.3",
@@ -147,7 +156,10 @@
         ["Correlate judge preference with length.", "This detects verbosity bias.", "A correlation, and a rubric fix if it's high."]
       ]
     },
-    sources: [["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"]]
+    sources: [
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
+      ["Demystifying evals for AI agents (Anthropic)", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"]
+    ]
   },
   {
     id: "4.4",
@@ -192,7 +204,11 @@
         ["Compute the paired difference and its CI after running both configs.", "This makes the comparison interpretable.", "A difference ± CI."]
       ]
     },
-    sources: [["Batch processing (cheaper offline eval runs)", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"]]
+    sources: [
+      ["A statistical approach to model evaluations (Anthropic)", "https://www.anthropic.com/research/statistical-approach-to-model-evals"],
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
+      ["Batch processing (cheaper offline eval runs)", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"]
+    ]
   },
   {
     id: "4.5",
@@ -243,7 +259,13 @@
         ["Write the corrective action per cause.", "The objective asks for the corrective action.", "A fix list grouped by cause."]
       ]
     },
-    sources: [["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"], ["Tool use overview", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"]]
+    sources: [
+      ["Handle tool calls", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"],
+      ["Troubleshooting tool use", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/troubleshooting-tool-use"],
+      ["Reduce hallucinations", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"],
+      ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"],
+      ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"]
+    ]
   },
   {
     id: "4.6",
@@ -252,8 +274,8 @@
     objective: "Analyzing cost and latency telemetry, including cache hit rates, to determine where spend or latency is concentrated, and specifying the optimization that reduces it without violating the stated quality floor.",
     intro: `Read the telemetry, find where the spend or latency <b>concentrates</b>, and apply the lever that cuts it <b>without dropping below the quality floor</b>. Free wins come before trade-offs.`,
     know: [
-      { h: "Lever order", html: `<ol><li><b>Free wins:</b> fix cache invalidators (a low hit rate on a stable prefix), trim unused context, defer tools, cap runaway loops, cap output length where possible.</li><li><b>Batch:</b> move latency-tolerant work to the Batch API (about 50% cheaper).</li><li><b>Effort tuning:</b> lower effort on routes where quality holds.</li><li><b>Model routing:</b> a smaller tier for easy traffic, if evals hold.</li><li><b>Fast mode</b> (premium pricing, faster output on supported models) when latency matters more than cost.</li></ol>` },
-      { h: "Reading the telemetry", html: `<ul><li>A low <code>cache_read_input_tokens</code> share against a large stable prefix → an invalidator (timestamp, tool-set churn, unsorted JSON).</li><li>Output tokens dominate → verbosity, too much effort, or a missing length policy.</li><li>One job or route dominates spend → optimize that one first.</li><li>Latency concentrated in tool calls → parallelize, cache tool results, or speed up the tool.</li></ul>` },
+      { h: "Lever order", html: `<ol><li><b>Free wins:</b> fix cache invalidators (a low hit rate on a stable prefix), trim unused context, defer tools, cap runaway loops, cap output length where possible.</li><li><b>Batch:</b> move latency-tolerant work to the Batch API (about 50% cheaper).</li><li><b>Effort tuning:</b> lower effort on routes where quality holds.</li><li><b>Model routing:</b> a smaller tier for easy traffic, if evals hold.</li><li><b>Fast mode</b> when latency matters more than cost: up to 2.5× output tokens per second at premium pricing (for example $8/$40 per MTok on Opus 5.5, double its standard price). It's available on Fable 5.2 and Opus 5.5 (Opus 5 in research preview), not with the Batch API, and switching speed invalidates the system and message cache.</li></ol><p class="small">Batch facts: 50% off input and output, up to 100,000 requests or 256 MB per batch, most batches finish within an hour, results are guaranteed within 24 hours (unfinished requests expire unbilled) and stay downloadable for 29 days. Batch isn't ZDR-eligible.</p>` },
+      { h: "Reading the telemetry", html: `<ul><li>A low <code>cache_read_input_tokens</code> share against a large stable prefix → an invalidator (timestamp, tool-set churn, unsorted JSON, a changed effort or thinking setting). <b>Cache diagnostics</b> (pass the previous response's ID) names where two requests diverged.</li><li>Output tokens dominate → verbosity, too much effort, or a missing length policy.</li><li>One job or route dominates spend → optimize that one first.</li><li>Latency concentrated in tool calls → parallelize, cache tool results, or speed up the tool.</li></ul>` },
       { h: "The quality floor", html: `<p>Every optimization must re-run the evals. 'Cheaper but below the floor' is a constraint violation. Measure cost per <b>completed</b> task.</p>` }
     ],
     example: { title: "Worked example", html: `<p>Telemetry: 70% of spend is input tokens; cache reads are 3% of input; the 15k system prompt is identical except for a per-request ID in the first line. Moving the ID after the breakpoint cuts input cost substantially, with zero quality impact. Do that before any model downgrade.</p>` },
@@ -290,7 +312,14 @@
         ["Apply it and re-run the evals.", "Keep the quality floor.", "A cost drop with the eval score held."]
       ]
     },
-    sources: [["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"], ["Batch processing", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"], ["Fast mode", "https://platform.claude.com/docs/en/build-with-claude/fast-mode"], ["Usage & cost API", "https://platform.claude.com/docs/en/manage-claude/usage-cost-api"]]
+    sources: [
+      ["Pricing", "https://platform.claude.com/docs/en/about-claude/pricing"],
+      ["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"],
+      ["Cache diagnostics", "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"],
+      ["Batch processing", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"],
+      ["Fast mode", "https://platform.claude.com/docs/en/build-with-claude/fast-mode"],
+      ["Usage and Cost Analytics API", "https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api"]
+    ]
   },
   {
     id: "4.7",
@@ -304,7 +333,8 @@
         <tr><td>Re-tune prompts</td><td>Regressions trace to prompt sensitivity or new defaults on the successor</td><td>Needs eval evidence</td></tr>
         <tr><td>Re-baseline evals</td><td>The successor changes style or format legitimately, so update references, judges and thresholds</td><td>Don't re-baseline away real regressions</td></tr>
         <tr><td>Defer</td><td>The timeline is long and the successor regresses critical slices</td><td>Can't defer past retirement</td></tr></tbody></table>` },
-      { h: "Migration checklist", html: `<ul><li>Run the full regression suite on the candidate, per slice, plus downstream contract tests.</li><li>Check API behavior changes (e.g. newer models reject sampling parameters, prefill or fixed thinking budgets; thinking and effort defaults change). The migration guide lists these.</li><li>Use structured outputs to lock formats that drift.</li><li>Roll out in stages (canary), monitor, and keep the pinned version available to roll back until retirement.</li></ul>` }
+      { h: "Migration checklist", html: `<ul><li>Run the full regression suite on the candidate, per slice, plus downstream contract tests.</li><li>Check API behavior changes in the model's migration guide. For example, Opus 5.5 rejects sampling parameters, prefill, manual thinking budgets, disabling thinking, and forced <code>tool_choice</code>. Its default effort is medium where Opus 5 used high, so re-run an effort sweep.</li><li>Use structured outputs to lock formats that drift.</li><li>Roll out in stages (canary), monitor, and keep the pinned version available to roll back until retirement.</li></ul>` },
+      { h: "Lifecycle facts (Model deprecations page)", html: `<ul><li>States: <b>Active</b> → <b>Legacy</b> (no more updates) → <b>Deprecated</b> (still works; a replacement and retirement date are named) → <b>Retired</b> (requests fail; the Messages API returns a 404 <code>not_found_error</code>).</li><li>Every Claude model ID is a pinned snapshot, including the dateless IDs used from the 4.6 generation on, so pinning means keeping the same model ID.</li><li>Published dates apply to Anthropic-operated platforms (the Claude API, Claude Platform on AWS, Google Cloud (Anthropic managed), and Foundry). Bedrock and Google-managed Vertex AI set their own dates, so check the platform you actually run on.</li><li>Recent examples: Sonnet 4.5 was retired on the Claude API on November 30, 2026, and Opus 4.5 is deprecated with retirement scheduled for January 22, 2027. Current models list "not sooner than" dates in late 2027.</li><li>To find stragglers, export usage by API key and model from the Console's Usage page.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>Retirement in 120 days. The successor gains 4 points overall but regresses 8% on a 'refund eligibility' slice because it asks more clarifying questions. Response: stay pinned; re-tune the prompt to state when to ask versus decide; re-run the slice; canary; switch before retirement.</p>` },
     inExam: `The best answer usually combines pin + re-tune + re-baseline within the timeline, gated by regression results. 'Pin forever' and 'switch now because the average went up' are distractors.`,
@@ -320,7 +350,8 @@
     ],
     terms: [
       ["Deprecation", "Announcement that a model will be retired; it remains available until the retirement date."],
-      ["Retirement", "The date after which a model is no longer served."],
+      ["Retirement", "The date after which a model is no longer served; requests to it fail."],
+      ["Legacy (model state)", "A model that will receive no further updates and may be deprecated later."],
       ["Behavioral drift", "Changes in outputs or behavior between model versions for the same inputs."],
       ["Canary release", "Routing a small share of traffic to the new version first to watch for regressions."]
     ],
@@ -339,6 +370,11 @@
         ["Choose pin, re-tune, re-baseline or defer, with dates.", "This is the response selection.", "A plan that completes before retirement."]
       ]
     },
-    sources: [["Model migration guide", "https://platform.claude.com/docs/en/about-claude/models/migration-guide"], ["Models overview", "https://platform.claude.com/docs/en/about-claude/models/overview"]]
+    sources: [
+      ["Model deprecations", "https://platform.claude.com/docs/en/about-claude/model-deprecations"],
+      ["Migration guides", "https://platform.claude.com/docs/en/about-claude/models/migration-guide"],
+      ["Migrating to Claude Opus 5.5", "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide"],
+      ["Model IDs and versioning", "https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions"]
+    ]
   }
 );

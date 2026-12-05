@@ -51,7 +51,11 @@
         ["Assign each step to Claude, collaborative or human, and write a one-line justification.", "Exam options differ mainly in where the gate sits.", "Exactly the irreversible or accountable steps are gated."]
       ]
     },
-    sources: [["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"]]
+    sources: [
+      ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
+      ["Use case guides", "https://platform.claude.com/docs/en/about-claude/use-case-guides/overview"],
+      ["Managed Agents permission policies (always_ask gates)", "https://platform.claude.com/docs/en/managed-agents/permission-policies"]
+    ]
   },
   {
     id: "1.2",
@@ -106,7 +110,12 @@
         ["Mark every place untrusted content enters and every privileged tool.", "Trust questions turn on these intersections.", "At least one intersection identified, with a mitigation."]
       ]
     },
-    sources: [["Rate limits (Claude API docs)", "https://platform.claude.com/docs/en/api/rate-limits"]]
+    sources: [
+      ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
+      ["Rate limits", "https://platform.claude.com/docs/en/api/rate-limits"],
+      ["Managed Agents secure deployment: risks", "https://platform.claude.com/docs/en/managed-agents/secure-deployment-risks"],
+      ["Workspaces", "https://platform.claude.com/docs/en/manage-claude/workspaces"]
+    ]
   },
   {
     id: "1.3",
@@ -121,7 +130,8 @@
         <tr><td><b>Agent</b></td><td>The model chooses its own steps and tools in a loop</td><td>The path can't be specified ahead of time, the value justifies the cost and latency, and errors can be caught (tests, review, rollback)</td></tr>
         <tr><td><b>Skills-based</b></td><td>The model loads packaged instructions or scripts on demand</td><td>The same procedures must be reused and governed across many agents or teams, with only relevant expertise loaded per task</td></tr></tbody></table>` },
       { h: "Workflow sub-patterns", html: `<ul><li><b>Prompt chaining:</b> fixed sequence, with programmatic gates between steps.</li><li><b>Routing:</b> classify the input, then send it to a specialized path (distinct input categories).</li><li><b>Parallelization:</b> sectioning (independent subtasks) or voting (the same task run several times for confidence).</li><li><b>Orchestrator-workers:</b> a central model decides subtasks dynamically (subtasks can't be predicted).</li><li><b>Evaluator-optimizer:</b> generate, critique, refine; this needs clear evaluation criteria.</li></ul>` },
-      { h: "Reading the constraints", html: `<ul><li><b>Reuse</b> across teams → Skills (packaged once, loaded when relevant).</li><li><b>Governance</b> or audit → workflow: code-controlled steps with logged structured outputs.</li><li><b>Risk profile:</b> high-stakes side effects → narrow the model's control. An agent proposes, code or a human disposes.</li></ul>` }
+      { h: "Reading the constraints", html: `<ul><li><b>Reuse</b> across teams → Skills (packaged once, loaded when relevant).</li><li><b>Governance</b> or audit → workflow: code-controlled steps with logged structured outputs.</li><li><b>Risk profile:</b> high-stakes side effects → narrow the model's control. An agent proposes, code or a human disposes.</li></ul>` },
+      { h: "How Skills work (Agent Skills docs)", html: `<ul><li><b>Progressive disclosure in three levels:</b> the <code>name</code> and <code>description</code> from the <code>SKILL.md</code> frontmatter are always loaded (about 100 tokens per Skill). The <code>SKILL.md</code> body loads when the Skill triggers (Anthropic suggests keeping it under 5k tokens). Bundled files load only when read, and scripts run with only their output entering context.</li><li>The <b>description decides triggering</b>, so it must say what the Skill does and when to use it.</li><li>Skills work across Claude Code, the Claude API (through the code execution tool's container), claude.ai and Managed Agents. On the API they aren't ZDR-eligible.</li><li>A third-party Skill is code and instructions that run with your agent's access. Treat it as a supply-chain dependency: review it, then pin it.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>A university wants (a) the same five-step transcript evaluation for every application, (b) a student helpdesk where questions fall into admissions, financial aid and housing, and (c) a research assistant that explores unfamiliar literature. The fits are (a) <b>prompt chaining</b>, (b) <b>routing</b>, and (c) an <b>agent</b>. If ten departments need the same 'grading-policy' procedure inside their own agents, package it as a <b>Skill</b>.</p>` },
     inExam: `The exam penalizes over-engineering as much as under-engineering. A fixed pipeline handled by an autonomous agent is wrong, and so is one mega-prompt for a task that needs staged quality gates.`,
@@ -166,7 +176,9 @@
     },
     sources: [
       ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
-      ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"]
+      ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"],
+      ["Skills in Claude Code", "https://code.claude.com/docs/en/skills"],
+      ["Anthropic Academy: Introduction to agent skills", "https://anthropic.skilljar.com/introduction-to-agent-skills"]
     ]
   },
   {
@@ -181,7 +193,7 @@
         <tr><td>Task boundaries</td><td>Overlap (duplicate work, contradictions) or gaps (nobody owns a piece)</td><td>Explicit, mutually exclusive subtask specs with stated scope and output</td></tr>
         <tr><td>Control flow</td><td>Nobody owns retries, timeouts or partial failures; silent omissions</td><td>The orchestrator tracks each subagent's status and retries, re-plans, or reports the gap</td></tr>
         <tr><td>Result synthesis</td><td>Lost provenance, contradictions merged blindly, partial results treated as complete</td><td>Structured result contracts: claims, sources, status, confidence</td></tr></tbody></table>` },
-      { h: "Context isolation", html: `<p>Subagents don't see the orchestrator's conversation. The orchestrator must pass exactly what each needs: objective, scope, output format and constraints. Sharing the full history with every subagent wastes tokens and blurs boundaries.</p>` },
+      { h: "Context isolation", html: `<p>Subagents don't see the orchestrator's conversation. The orchestrator must pass exactly what each needs: objective, scope, output format and constraints. Sharing the full history with every subagent wastes tokens and blurs boundaries.</p><p class="small">The same ideas in Anthropic's products: Claude Code subagents run in their own context window with their own tools, model and turn limit (<code>maxTurns</code>; output is marked partial when the limit is hit). Managed Agents can delegate to subagents or write a dynamic workflow that runs many agents in the background and combines their results.</p>` },
       { h: "Observability requirements", html: `<p>Each subagent run should carry a trace ID linking it to the parent task, with its inputs, tool calls, status and outputs logged. That lets you answer 'which subagent produced this claim?' and 'why is this section missing?'.</p>` }
     ],
     example: { title: "Worked example", html: `<p>An orchestrator assigns 'research pricing' to one subagent and 'research enterprise plans' to another. Both report enterprise pricing, with different numbers. This is a task-boundary overlap. Rewrite the specs so they are mutually exclusive, and require each claim to carry a source URL so the orchestrator can resolve conflicts.</p>` },
@@ -224,7 +236,11 @@
     },
     sources: [
       ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
-      ["Subagents in Claude Code", "https://code.claude.com/docs/en/sub-agents"]
+      ["How we built our multi-agent research system (Anthropic)", "https://www.anthropic.com/research/multi-agent-research-system"],
+      ["Subagents in Claude Code", "https://code.claude.com/docs/en/sub-agents"],
+      ["Managed Agents multiagent orchestration", "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration"],
+      ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"],
+      ["Anthropic Academy: Introduction to subagents", "https://anthropic.skilljar.com/introduction-to-subagents"]
     ]
   },
   {
@@ -281,8 +297,10 @@
       ]
     },
     sources: [
-      ["Batch processing (Claude API docs)", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"],
-      ["Pricing", "https://platform.claude.com/docs/en/about-claude/pricing"]
+      ["Pricing", "https://platform.claude.com/docs/en/about-claude/pricing"],
+      ["Batch processing", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"],
+      ["Choosing a model", "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model"],
+      ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"]
     ]
   },
   {
@@ -293,31 +311,35 @@
     intro: `Two decisions are tied together here: <b>where</b> Claude runs (the surface) and <b>who runs the agent loop</b> (the runtime). The constraint in the stem, usually residency, compliance or operational ownership, decides the surface. The surface then limits which runtimes you can use, and that is where the trade-offs come from.`,
     know: [
       { h: "Deployment surfaces", html: `<table><thead><tr><th>Surface</th><th>Strengths</th><th>Trade-offs</th></tr></thead><tbody>
-        <tr><td>Anthropic API (first-party)</td><td>New models and features first; Managed Agents; Batch, Files, Skills, server tools</td><td>Data is processed by Anthropic; residency options are limited to what the API offers (e.g. inference geography controls)</td></tr>
-        <tr><td>Amazon Bedrock</td><td>Inside the customer's AWS account and IAM; existing AWS commitments and attestations</td><td>Feature availability can lag the first-party API; you own the agent runtime</td></tr>
-        <tr><td>Google Vertex AI</td><td>Inside GCP projects; GCP IAM and regions</td><td>Same pattern: possible feature lag; you own the runtime</td></tr>
-        <tr><td>Microsoft Foundry</td><td>Azure billing and identity (Entra ID)</td><td>Check per-feature availability; deployments may be hosted on Azure or on Anthropic</td></tr></tbody></table>` },
+        <tr><td>Anthropic API (first-party)</td><td>New models and features first; Managed Agents; Batch, Files, Skills, server tools</td><td>Anthropic processes the data; residency is limited to the API's controls (<code>inference_geo</code> "global" or "us" on Claude 4.6+ models, at 1.1× price for "us"; workspace geo "us" for data at rest)</td></tr>
+        <tr><td>Amazon Bedrock</td><td>AWS operates the inference stack and is the data processor; AWS IAM, billing, commitments and attestations; global or regional endpoints. Anthropic's docs recommend Bedrock when you need FedRAMP High or AWS as the sole data processor</td><td>Features follow Bedrock's release schedule; Bedrock sets its own model lifecycle dates</td></tr>
+        <tr><td>Google Vertex AI (now documented as "Claude Models on Google Cloud (Google managed)")</td><td>Google operates the models in its Agent Platform; Google Cloud IAM and billing; global, multi-region or regional endpoints</td><td>Possible feature lag; Google sets its own rate limits and lifecycle dates</td></tr>
+        <tr><td>Microsoft Foundry</td><td>Azure Marketplace billing and Entra ID; deployments "Hosted on Azure" (Anthropic-operated service on Azure infrastructure, Global or US Data Zone) or "Hosted on Anthropic"</td><td>Some models and features only when hosted on Anthropic; check per-feature availability</td></tr></tbody></table>
+        <p class="small">Anthropic now also operates two marketplace-billed versions of its own API: <b>Claude Platform on AWS</b> and <b>Claude Models on Google Cloud (Anthropic managed)</b>. Access and billing go through the cloud account, but Anthropic is the data processor and runs inference. On Claude Platform on AWS, features typically ship the same day as on the first-party API. Don't confuse them with Bedrock or Vertex AI, where the cloud provider operates inference.</p>` },
       { h: "Agent runtimes", html: `<table><thead><tr><th>Runtime</th><th>Who owns the loop, state and sandbox</th><th>Choose when</th></tr></thead><tbody>
         <tr><td>Messages API loop</td><td>You: you write the tool loop, store state, and run tools</td><td>Full control, custom approval flows, any surface</td></tr>
         <tr><td>Self-hosted Agent SDK / headless Claude Code</td><td>You host it; you get Claude Code's harness and built-in tools (files, bash, search), subagents, hooks and permissions</td><td>You need a capable coding or filesystem agent inside your own boundary</td></tr>
-        <tr><td>Claude Managed Agents</td><td>Anthropic hosts the loop and a per-session sandbox container; versioned agent configs; event stream</td><td>You don't want to own the harness, state or sandbox, and the data can be processed by Anthropic</td></tr></tbody></table>` },
-      { h: "Facts to know (Anthropic developer docs, Nov 2026, so verify current status)", html: `<ul><li>Managed Agents is not offered on Bedrock, Vertex AI or Foundry.</li><li>Managed Agents is not currently eligible for zero-data-retention (ZDR) or HIPAA BAA coverage.</li><li><b>ZDR governs retention, not residency.</b> It never moves processing into your boundary.</li></ul>` }
+        <tr><td>Claude Managed Agents (beta)</td><td>A hosted agent harness: versioned agents, stateful sessions, an event stream, and a sandbox per session. By default Anthropic runs both the service and the cloud sandboxes. Variants: <b>self-hosted sandboxes</b> (your infrastructure runs the tools) and <b>self-hosted Managed Agents</b> (you run the service and its PostgreSQL store; model calls can go to Bedrock, Google Cloud, Foundry or your gateway)</td><td>You don't want to build the loop, state and sandbox yourself, and the surface you need offers it</td></tr></tbody></table>` },
+      { h: "Facts to know (Anthropic developer docs, checked Dec 5, 2026)", html: `<ul><li><b>Where Managed Agents runs:</b> in beta on the Claude API, Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed). Since <b>December 1, 2026</b> it is also in beta on <b>Amazon Bedrock</b>, where AWS operates and bills it, IAM controls access, and the built-in tools run in your AWS account (for example on Bedrock AgentCore Runtime) or on your own machine. It is not listed for Microsoft Foundry or for Google-managed Vertex AI.</li><li><b>Retention:</b> Managed Agents is not eligible for ZDR or HIPAA readiness. Sessions are stateful and transcripts persist until you delete them. The only ZDR exception is self-hosted Managed Agents under a Legacy ZDR arrangement.</li><li><b>ZDR governs retention, not residency.</b> It never moves processing into your boundary.</li><li><b>Model availability differs by surface.</b> For example, the Fable and Mythos models require 30-day retention, Mythos is limited-access, and partner clouds set their own retirement dates.</li></ul><p class="small">The exam guide's official sample item 1 was written for a case where the hosted runtime isn't available on the required surface. The reasoning still holds: the surface you must use limits which runtimes you can choose, so always check current availability.</p>` }
     ],
-    example: { title: "Worked example", html: `<p>A hospital requires PHI to stay in its Azure tenant under existing agreements, and wants a hosted agent loop. Residency and compliance are binding, so it uses Claude via its cloud surface with a <b>self-hosted</b> runtime (Agent SDK or a Messages API loop) in its tenant. The hospital accepts owning session state and the sandbox, plus possible feature lag. A hosted Anthropic runtime would break the binding constraint.</p>` },
+    example: { title: "Worked example", html: `<p>A hospital requires PHI processing to stay on Azure under its existing Microsoft agreements, and would like a hosted agent loop. Residency and compliance are binding, so it uses <b>Claude in Microsoft Foundry</b> (hosted on Azure, with a signed BAA and the HIPAA configuration on its subscription) and a <b>self-hosted</b> runtime (a Messages API loop or the Agent SDK) in its own Azure environment. Managed Agents isn't offered on Foundry and isn't HIPAA-eligible anyway, so the hospital accepts owning session state and the sandbox, plus possible feature differences. A hosted Anthropic runtime would break the binding constraint.</p>` },
     inExam: `Name the binding constraint, pick the surface that satisfies it, then accept the trade-offs that surface brings. Reject any option that claims all requirements are met with 'no trade-off' when they conflict.`,
     traps: [
       { t: "ZDR as residency", d: "Zero data retention shortens how long data is kept. It does not keep processing in a region or boundary." },
-      { t: "Hosted runtime everywhere", d: "Assuming Managed Agents exists on every cloud surface." },
+      { t: "Hosted runtime everywhere", d: "Assuming Managed Agents exists on every surface, or that it works the same everywhere. It isn't on Foundry or Vertex AI, and on Bedrock it is an AWS-operated beta." },
+      { t: "Marketplace billing ≠ cloud-operated inference", d: "Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed) are billed through the cloud, but Anthropic operates them and processes the data. If the obligation is 'the cloud provider must be the only processor', choose Bedrock or Vertex AI." },
       { t: "Mirroring data", d: "Copying documents into your cloud while still sending model inputs elsewhere doesn't satisfy residency." }
     ],
     rules: [
-      ["Inputs must stay in our cloud boundary", "That cloud's Claude surface plus a self-hosted runtime; accept feature lag and runtime ownership"],
+      ["Inputs must stay in our cloud boundary", "That cloud's Claude surface (cloud-operated: Bedrock or Vertex AI); a self-hosted runtime, or Managed Agents for Bedrock (beta) where offered; accept feature lag and the runtime trade-offs"],
+      ["Want cloud billing and IAM with Claude API feature parity", "Claude Platform on AWS or Claude Models on Google Cloud (Anthropic managed); Anthropic is still the processor"],
       ["Newest features first and no residency constraint", "Anthropic API; Managed Agents if you don't want to own the harness"],
       ["Coding or filesystem agent in your own infrastructure", "Self-hosted Agent SDK or headless Claude Code"],
       ["Custom human approvals at every tool call", "Messages API loop you control"]
     ],
     terms: [
-      ["Deployment surface", "Where Claude inference is served: Anthropic API, Amazon Bedrock, Google Vertex AI or Microsoft Foundry."],
+      ["Deployment surface", "Where Claude inference is served: Anthropic API, Amazon Bedrock, Google Vertex AI or Microsoft Foundry (plus Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed), which Anthropic operates)."],
+      ["Self-hosted sandbox", "A Managed Agents option where Anthropic runs the service but the agent's tools execute on infrastructure you control."],
       ["Agent runtime", "What runs the agent loop and tools: your own Messages API loop, the self-hosted Agent SDK or headless Claude Code, or Claude Managed Agents."],
       ["Zero data retention (ZDR)", "An arrangement under which request data isn't retained after processing. It concerns retention, not location."],
       ["Data custody", "Who holds and controls the data, including session state and files, at each stage."]
@@ -344,8 +366,17 @@
     },
     sources: [
       ["Claude Managed Agents overview", "https://platform.claude.com/docs/en/managed-agents/overview"],
+      ["Claude Managed Agents for Amazon Bedrock", "https://platform.claude.com/docs/en/managed-agents/amazon-bedrock"],
+      ["Self-hosted Claude Managed Agents", "https://platform.claude.com/docs/en/managed-agents/self-hosted"],
+      ["Choosing an agent environment (Managed Agents)", "https://platform.claude.com/docs/en/managed-agents/choosing-an-environment"],
       ["Claude in Amazon Bedrock", "https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock"],
-      ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"]
+      ["Claude Platform on AWS", "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws"],
+      ["Claude Models on Google Cloud: the two offerings", "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview"],
+      ["Claude in Microsoft Foundry", "https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry"],
+      ["API and data retention (ZDR, HIPAA readiness)", "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention"],
+      ["Data residency", "https://platform.claude.com/docs/en/manage-claude/data-residency"],
+      ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"],
+      ["Anthropic Academy: Claude Platform 101 (Managed Agents module)", "https://anthropic.skilljar.com/claude-platform-101"]
     ]
   }
 );

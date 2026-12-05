@@ -237,7 +237,7 @@
     app.innerHTML = `
       <nav class="crumbs"><a href="#/">Home</a> › Exam Guide</nav>
       <h1 class="page-title">CCAR-P Exam Guide, summarized</h1>
-      <p class="lead">Everything in the official <b>Exam Guide v1.1</b> (effective December 7, 2026), section by section: who the exam is for, the format, scoring, registration, policies and recertification. The objectives themselves are the <a href="#/learn">curriculum lessons</a>.</p>
+      <p class="lead">Everything in the official <a href="${esc(window.EXAM_FACTS.guideUrl)}" target="_blank" rel="noopener"><b>Exam Guide v1.1</b></a> (effective December 7, 2026), section by section: who the exam is for, the format, scoring, registration, policies and recertification. The objectives themselves are the <a href="#/learn">curriculum lessons</a>.</p>
       <div class="card toc">
         <b>Contents</b>
         <ol>${G.map((s) => `<li><a href="#/guide" data-jump="${s.id}">${esc(s.title.replace(/^\d+\.\s*/, ""))}</a></li>`).join("")}</ol>
@@ -245,9 +245,8 @@
       ${G.map((s) => `
         <section class="card guide-sec" id="g-${s.id}">
           <h2>${esc(s.title)}</h2>
-          ${s.table
-            ? `<table class="kv">${s.table.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>`
-            : s.html}
+          ${s.html || ""}
+          ${s.table ? `<table class="kv">${s.table.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>` : ""}
         </section>`).join("")}`;
     app.querySelectorAll("[data-jump]").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault();
@@ -325,13 +324,14 @@
           : `<p class="muted">No submitted mock exams yet. <a href="#/exams">Take one</a> to see your score for this domain.</p>`}
       </div>
 
-      <h2 class="section-title">Flashcards <span class="muted small">(click to flip)</span></h2>
+      <h2 class="section-title">Flashcards</h2>
       <div class="grid flashcards">
         ${d.cards.map((c) => `
-          <button class="flashcard" style="--c:${d.color}" aria-pressed="false">
-            <div class="fc-front"><span class="fc-label">Concept</span><div class="fc-q">${c.front}</div><span class="fc-hint">Tap to reveal ↻</span></div>
-            <div class="fc-back"><span class="fc-label">Answer</span><div class="fc-a">${c.back}</div><div class="fc-tip"><b>Exam tip:</b> ${c.tip}</div></div>
-          </button>`).join("")}
+          <article class="flashcard" style="--c:${d.color}">
+            <span class="fc-label">Concept</span><h3 class="fc-q">${c.front}</h3>
+            <div class="fc-a">${c.back}</div>
+            <div class="fc-tip"><b>Exam tip:</b> ${c.tip}</div>
+          </article>`).join("")}
       </div>
 
       <p><a class="btn" href="#/reference/${d.id}">📋 Quick reference for Domain ${d.id}</a></p>
@@ -339,13 +339,6 @@
         ${prev ? `<a class="btn" href="#/learn/${prev.id}">← D${prev.id} ${esc(prev.short)}</a>` : "<span></span>"}
         ${next ? `<a class="btn" href="#/learn/${next.id}">D${next.id} ${esc(next.short)} →</a>` : `<a class="btn primary" href="#/exams">Take a mock exam →</a>`}
       </div>`;
-
-    app.querySelectorAll(".flashcard").forEach((card) => {
-      card.addEventListener("click", () => {
-        const flipped = card.classList.toggle("flipped");
-        card.setAttribute("aria-pressed", String(flipped));
-      });
-    });
   }
 
   // ---------- lesson ----------
@@ -413,7 +406,7 @@
       </div>
 
       <h2 class="section-title">Sources</h2>
-      <ul class="sources">${l.sources.map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a></li>`).join("")}</ul>
+      <ul class="sources">${[[`CCAR-P Exam Guide v1.1, official PDF (objective "${l.title}")`, window.EXAM_FACTS.guideUrl], ...l.sources].map(([label, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a></li>`).join("")}</ul>
 
       <div class="lesson-foot">
         ${prev ? `<a class="btn" href="${lessonHref(prev)}">← ${prev.id} ${esc(prev.title)}</a>` : "<span></span>"}
