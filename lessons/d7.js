@@ -16,7 +16,12 @@
       { h: "Central vs. team", html: `<table><thead><tr><th>Enforce centrally (managed)</th><th>Leave to teams</th></tr></thead><tbody>
         <tr><td>Deny rules for dangerous commands or paths; allowed MCP servers and marketplaces; disabling bypass mode; mandatory safety hooks; force-installed baseline plugin</td><td>Extra skills and slash commands; project CLAUDE.md content; optional plugins from approved marketplaces</td></tr></tbody></table>` },
       { h: "Unattended runs", html: `<p>For CI or scheduled runs, safety must not depend on a person watching: enforce deny rules and hooks centrally, pre-decide permissions (allow or deny lists), and scope credentials to the job.</p>` },
-      { h: "Footprint", html: `<p>An enabled plugin is part of every session: its skill and agent descriptions use context on every turn, and its MCP servers and hooks run. Distribute lean plugins and disable unused ones.</p>` }
+      { h: "Footprint", html: `<p>An enabled plugin is part of every session: its skill and agent descriptions use context on every turn, and its MCP servers and hooks run. Distribute lean plugins and disable unused ones.</p>` },
+      { h: "Marketplace tiers and plugin blocking (Claude Code docs)", html: `<ul>
+<li>A marketplace's <b>name</b> places it in a tier. The official names (such as <code>claude-plugins-official</code>) and community names are only accepted for marketplaces sourced from <code>github.com/anthropics/</code> repositories, so a third-party catalog can't pose as Anthropic's.</li>
+<li>Claude Code adds Anthropic's official marketplace the first time you start an interactive session unless a managed policy blocks it. It doesn't add the community marketplace on its own.</li>
+<li>In managed <code>enabledPlugins</code>, <code>true</code> force-enables a plugin and <code>false</code> blocks it at every scope and hides it. Force-enabling doesn't install a plugin whose marketplace isn't registered or allowed.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>Security requires that no team's Claude Code can write to <code>/infra/prod</code> or use unapproved MCP servers. Teams want their own skills. Package the baseline as a plugin in an internal marketplace; managed settings force-install it, allowlist only the internal and official marketplaces and approved MCP servers, and add deny rules for <code>/infra/prod</code>. Teams add project-scope skills.</p>` },
     inExam: `'Must hold even if a team edits local settings' → managed settings. 'Distribute and update one workflow to many teams' → plugin + marketplace. CLAUDE.md is advisory, not enforcement.`,
@@ -41,6 +46,19 @@
       answer: 1,
       why: "Organization-wide, non-overridable controls belong in managed settings; the hook ships in a force-installed plugin."
     },
+    more: [
+      {
+        q: "A platform team wants every developer to get the company's security-hook plugin, wants to stop developers adding unvetted marketplaces, and wants teams free to add their own skills. Which setup fits?",
+        options: [
+          "Commit a .claude/ folder with the hooks into every repository and ask teams not to remove it",
+          "In managed settings, register the company marketplace (extraKnownMarketplaces), force-enable the plugin in enabledPlugins, and allowlist marketplaces with strictKnownMarketplaces; leave project skills to teams",
+          "Describe the hooks in each repository's CLAUDE.md",
+          "Fork Claude Code with the hooks built in"
+        ],
+        answer: 1,
+        why: "Managed settings sit at the top of the precedence order, so the baseline plugin and the marketplace allowlist can't be overridden by user or project settings. Copied folders drift and can be edited, and CLAUDE.md is advisory."
+      }
+    ],
     exercise: {
       title: "Package a workflow",
       minutes: 30,
@@ -78,7 +96,14 @@
         <ul class="small"><li><b>Starting mode:</b> from Claude Code v2.1.283, interactive terminal and VS Code sessions start in <code>auto</code> by default. <code>claude -p</code> and the Agent SDK start in <code>default</code>. Organizations can turn auto mode off.</li><li><b>Deny rules block in every mode</b>, including <code>bypassPermissions</code>. A <code>defaultMode</code> of <code>auto</code> or <code>bypassPermissions</code> in a repository's <code>.claude/settings.json</code> is ignored, so a cloned repo can't switch off your prompts.</li><li>A few things are never auto-approved in any mode, such as explicit <code>ask</code> rules and recognized critical-path <code>rm</code> commands.</li></ul>` },
       { h: "Hooks", html: `<p>Handlers that run at lifecycle events such as <code>PreToolUse</code> (can block or allow a tool call), <code>PermissionRequest</code>, <code>PostToolUse</code> and <code>PostToolUseFailure</code> (e.g. run a formatter or tests after edits), <code>UserPromptSubmit</code>, <code>SessionStart</code>/<code>SessionEnd</code>, <code>SubagentStart</code>/<code>SubagentStop</code>, <code>PreCompact</code> and <code>Stop</code>. A handler's type is <code>command</code>, <code>http</code>, <code>mcp_tool</code>, <code>prompt</code> or <code>agent</code>. Hooks are <b>deterministic</b>; CLAUDE.md is advisory. Managed settings can restrict hooks to managed ones (<code>allowManagedHooksOnly</code>).</p>` },
       { h: "Subagents", html: `<p>Markdown definitions with frontmatter under <code>.claude/agents/</code> (project) or <code>~/.claude/agents/</code> (user), or shipped in a plugin. <code>name</code> and <code>description</code> (when to delegate) are required. Optional fields include <code>tools</code>/<code>disallowedTools</code>, <code>model</code>, <code>permissionMode</code>, <code>maxTurns</code>, <code>effort</code>, <code>skills</code>, <code>mcpServers</code>, <code>hooks</code>, <code>memory</code> and <code>isolation: worktree</code>. Each runs in its own context with restricted tools: a read-only reviewer, a test-runner, a researcher.</p>` },
-      { h: "Headless / CI and the Agent SDK", html: `<ul><li><code>claude -p "…"</code> runs non-interactively; combine it with <code>--permission-mode</code>, <code>--allowedTools</code>/<code>--disallowedTools</code>, structured output (<code>--output-format json</code>, plus <code>--json-schema</code> to enforce a schema), and a spend cap (<code>--max-budget-usd</code>). Anthropic's documented CI setup is <code>--permission-mode dontAsk --allowedTools "Bash(npm test)" "Read"</code>.</li><li>The Agent SDK gives you the same harness in code, with the same permission, hook and subagent concepts.</li><li>In CI: pre-decide everything (dontAsk + allowlist), scope tokens, and never run bypass mode on a networked runner that holds secrets.</li></ul>` }
+      { h: "Headless / CI and the Agent SDK", html: `<ul><li><code>claude -p "…"</code> runs non-interactively; combine it with <code>--permission-mode</code>, <code>--allowedTools</code>/<code>--disallowedTools</code>, structured output (<code>--output-format json</code>, plus <code>--json-schema</code> to enforce a schema), and a spend cap (<code>--max-budget-usd</code>). Anthropic's documented CI setup is <code>--permission-mode dontAsk --allowedTools "Bash(npm test)" "Read"</code>.</li><li>The Agent SDK gives you the same harness in code, with the same permission, hook and subagent concepts.</li><li>In CI: pre-decide everything (dontAsk + allowlist), scope tokens, and never run bypass mode on a networked runner that holds secrets.</li></ul>` },
+      { h: "What modes can't override (Claude Code docs)", html: `<ul>
+<li><b>Deny rules block in every mode</b>, including <code>bypassPermissions</code>. Allow rules have no effect in <code>bypassPermissions</code>.</li>
+<li>Some actions are never auto-approved in any mode: tools matched by an explicit ask rule, tools that need user interaction, and recognized critical-path <code>rm</code>/<code>rmdir</code> removals.</li>
+<li><b>Auto mode's fallback thresholds</b> (3 blocks in a row, 20 in total) aren't configurable; after a fallback, Claude Code prompts again.</li>
+<li>Cloud sessions ignore <code>defaultMode: "bypassPermissions"</code> or <code>"dontAsk"</code> from settings files, so a checked-in repository setting can't start a cloud session in bypass mode.</li>
+<li><b>Sandboxing:</b> the Bash sandbox is an OS-enforced limit on the files and network domains that shell commands can reach. It covers shell commands only; Claude's file tools, MCP servers and hooks run outside it. It runs on macOS, Linux and WSL2, not native Windows.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>Goal: nightly dependency-update PRs. Configuration: headless with <code>dontAsk</code>; allow rules for the package manager, tests and file edits; deny rules for network commands other than the registry, and for <code>git push --force</code>; a PostToolUse hook runs tests after edits; a read-only reviewer subagent summarizes risk; a token scoped to creating PRs only.</p>` },
     inExam: `'No interactive prompts' plus 'only pre-approved commands' → <b>dontAsk</b> with allow rules. 'Explore without changing anything' → <b>plan</b>. 'Must always happen' → a <b>hook</b>. bypassPermissions only in an isolated sandbox.`,
@@ -86,7 +111,8 @@
       { t: "bypassPermissions in CI with secrets", d: "No protection against injection; meant only for isolated environments." },
       { t: "auto = pre-approved", d: "In auto mode a classifier decides at runtime. That's different from security pre-approving each command." },
       { t: "default in headless", d: "There's no human to answer prompts." },
-      { t: "CLAUDE.md for must-happen rules", d: "Use hooks for deterministic behavior." }
+      { t: "CLAUDE.md for must-happen rules", d: "Use hooks for deterministic behavior." },
+      { t: "Sandbox = everything is contained", d: "The sandbox only wraps shell commands. File tools, MCP servers and hooks run outside it, so you still need permission rules for those." }
     ],
     rules: [
       ["Unattended run, only approved commands", "dontAsk + allow and deny rules"],
@@ -107,6 +133,19 @@
       answer: 1,
       why: "Plan mode is for analysis and planning without modifications. The others allow edits."
     },
+    more: [
+      {
+        q: "A nightly CI job runs claude -p to triage failing tests on a runner that holds a deploy token. The team wants no prompts, no deploys and no spending surprises. Which configuration fits the docs?",
+        options: [
+          "--permission-mode bypassPermissions so nothing blocks the run",
+          "--permission-mode dontAsk with --allowedTools limited to reading and the test command, a deny rule for the deploy command, a --max-budget-usd cap, and a token scoped to the job",
+          "--permission-mode auto so the classifier decides",
+          "Default mode, and an instruction in CLAUDE.md not to deploy"
+        ],
+        answer: 1,
+        why: "dontAsk denies anything not pre-approved, so the run never waits on a prompt. Deny rules hold in every mode, and the budget flag caps spend in print mode. Bypass mode on a runner with secrets is the trap the docs warn against, and CLAUDE.md isn't enforced."
+      }
+    ],
     exercise: {
       title: "CI agent config",
       minutes: 30,
@@ -125,7 +164,9 @@
       ["Run Claude Code programmatically (headless)", "https://code.claude.com/docs/en/headless"],
       ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"],
       ["Claude Code GitHub Actions", "https://code.claude.com/docs/en/github-actions"],
-      ["Anthropic Academy: Claude Code in Action", "https://anthropic.skilljar.com/claude-code-in-action"]
+      ["Anthropic Academy: Claude Code in Action", "https://anthropic.skilljar.com/claude-code-in-action"],
+      ["Configure the sandboxed Bash tool", "https://code.claude.com/docs/en/sandboxing"],
+      ["CLI reference", "https://code.claude.com/docs/en/cli-reference"]
     ]
   },
   {
@@ -136,7 +177,12 @@
     intro: `AI tools multiply code output; review capacity and ownership don't scale automatically. Identify the control that keeps a <b>named human accountable</b> for every change that merges.`,
     know: [
       { h: "Controls that preserve ownership", html: `<ul><li><b>Named author accountability:</b> the developer who prompted the change owns it as if they had written it.</li><li><b>Required human approval</b> via branch protection and CODEOWNERS, especially for sensitive paths (authentication, payments, infrastructure).</li><li><b>Reviewable PR size:</b> split large AI-generated changes so review is real.</li><li><b>Automated gates</b> (tests, static analysis, security scans) in CI to support, not replace, review.</li><li><b>Transparency:</b> mark AI involvement (e.g. co-author trailers). This helps auditing but isn't accountability by itself.</li></ul>` },
-      { h: "What doesn't preserve ownership", html: `<ul><li>AI reviewers approving AI-written code with no human approval.</li><li>Rubber-stamp reviews of huge PRs.</li><li>Attribution alone.</li><li>Banning the tools: this loses the productivity and pushes use underground.</li></ul>` }
+      { h: "What doesn't preserve ownership", html: `<ul><li>AI reviewers approving AI-written code with no human approval.</li><li>Rubber-stamp reviews of huge PRs.</li><li>Attribution alone.</li><li>Banning the tools: this loses the productivity and pushes use underground.</li></ul>` },
+      { h: "What Claude's own review tools do and don't do (Claude Code docs)", html: `<ul>
+<li><b>Code Review</b> (Team and Enterprise) runs several agents on a pull request, verifies the findings against the code, and posts inline comments ranked by severity plus a check run. By itself it doesn't approve or block the pull request, and the docs warn that a review with no findings doesn't mean the code is error-free or secure.</li>
+<li>Its instructions (<code>REVIEW.md</code>) are read from the base or default branch, never from the pull request's own changes, so a PR can't rewrite its own review rules. It isn't available with ZDR or the HIPAA configuration.</li>
+<li>The <b>GitHub Action</b> only starts for users with write access on issue and PR events, and rejects bot actors unless they're listed in <code>allowed_bots</code>. The docs say to store keys as GitHub Secrets, grant the workflow only the permissions it needs, and review Claude's changes before merging.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>A fintech's AI-assisted PRs grew 3× and an injection flaw shipped in payments code. Controls: CODEOWNERS requires a payments engineer's approval; PRs over 400 lines must be split; SAST is mandatory in CI; the author must explain the change in the PR description. AI review bots stay as an extra signal only.</p>` },
     inExam: `Choose the control that puts a <b>specific, qualified human</b> in the approval path, not one that adds AI review, labels, or bans.`,
@@ -160,6 +206,19 @@
       answer: 1,
       why: "It puts a qualified, named human in the required approval path for the sensitive area while keeping the productivity gains."
     },
+    more: [
+      {
+        q: "A team enables Code Review and proposes making 'Claude Code Review found no issues' enough to merge, with no human approval, to speed up delivery. What should the architect say?",
+        options: [
+          "Approve it: the review verifies its findings, so no findings means the code is safe",
+          "Keep a required human approval (branch protection and CODEOWNERS for sensitive paths) and treat the AI review as one input; the docs say no findings doesn't mean the code is error-free",
+          "Turn off Code Review because it can miss bugs",
+          "Require the PR author to add a co-author trailer instead"
+        ],
+        answer: 1,
+        why: "The docs state the review doesn't approve or block on its own and may miss issues. Accountability stays with a named human approver. Banning the tool loses its value, and attribution isn't approval."
+      }
+    ],
     exercise: {
       title: "Ownership controls",
       minutes: 15,

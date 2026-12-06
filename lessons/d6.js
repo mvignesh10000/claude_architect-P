@@ -38,6 +38,19 @@
       answer: 1,
       why: "This turns the absolute into an eval-backed target and adds a control for the remaining 3%."
     },
+    more: [
+      {
+        q: "A sales lead promised a client that a contract-review assistant will 'never miss a liability clause' and return results 'in under 2 seconds for any contract'. Contracts run up to 400 pages. What should the architect do before signing?",
+        options: [
+          "Accept both commitments and tune the prompt until they hold",
+          "Replace them with measurable, tiered targets: a recall floor on a maintained gold set with human review of flagged contracts, and latency targets by contract size, with long contracts processed asynchronously",
+          "Drop both commitments from the contract without telling the client",
+          "Switch to the fastest model so the latency promise holds"
+        ],
+        answer: 1,
+        why: "'Never' isn't measurable or achievable for a model, and a 2-second answer for 400 pages ignores input size. Turning each promise into a measured target with a control for the residual risk keeps the client's intent and is supportable. A faster model trades away the quality the client cares about."
+      }
+    ],
     exercise: {
       title: "SLA red-pen",
       minutes: 15,
@@ -86,6 +99,19 @@
       answer: 1,
       why: "It addresses both stakeholders' constraints, states the trade-off with numbers, and makes the residual risk and its monitoring explicit."
     },
+    more: [
+      {
+        q: "An ADR for a document-routing agent says: 'Decision: Claude routes every document correctly.' Review notes say routing accuracy is 94% on the eval set and misroutes go to a human queue within 4 hours. How should the ADR be rewritten?",
+        options: [
+          "Keep it: the wording shows confidence to stakeholders",
+          "State the measured accuracy, the human-queue control for misroutes, the monitoring that tracks it, and who owns the residual risk",
+          "Remove the accuracy figure so the ADR doesn't go stale",
+          "Add a disclaimer that AI can make mistakes"
+        ],
+        answer: 1,
+        why: "An ADR should record calibrated evidence and the residual risk with its control and owner. 'Every document correctly' is certainty language the data contradicts, and a generic disclaimer says nothing a reader can act on."
+      }
+    ],
     exercise: {
       title: "ADR rewrite",
       minutes: 20,
@@ -138,6 +164,19 @@
       answer: 1,
       why: "The gap is operational knowledge for release gating. Documenting how to run evals and what the thresholds are closes it."
     },
+    more: [
+      {
+        q: "A build team hands a support agent to operations. The package has architecture diagrams, the repo link and a demo video. Three weeks later the provider deprecates the pinned model and the on-call engineer doesn't know how to test a replacement. What was missing from the handoff?",
+        options: [
+          "A higher-level architecture diagram",
+          "Runbooks for model migration and rollback, the eval suite with its thresholds and how to run it, and the model's deprecation and retirement dates",
+          "A longer demo video",
+          "An agreement that the build team supports the system indefinitely"
+        ],
+        answer: 1,
+        why: "Operations needs to act without the builders: the model lifecycle, how to re-run the evals that gate a change, and step-by-step runbooks. Diagrams and demos explain the design but don't tell anyone what to do when something changes."
+      }
+    ],
     exercise: {
       title: "Handoff audit",
       minutes: 20,
