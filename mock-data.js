@@ -30,7 +30,7 @@ window.MOCK_TESTS = [
   {
     id: "test-1",
     title: "Mock Exam 1",
-    description: "32 scenario-based items across all 7 domains, weighted to the v1.1 blueprint. Includes 6 multiple-response items.",
+    description: "32 scenario-based items across all 7 domains, weighted to the v1.1 blueprint. Includes 5 multiple-response items.",
     timeLimitMinutes: 120,
     questions: [
       {
