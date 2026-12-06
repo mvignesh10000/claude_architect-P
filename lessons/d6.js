@@ -14,7 +14,7 @@
         <tr><td>Change the architecture</td><td>Asynchronous processing for long documents; caching; fallback routing; a different surface for residency</td></tr>
         <tr><td>Tier the SLA</td><td>Latency targets by input size; separate interactive and batch SLAs</td></tr></tbody></table>` },
       { h: "Structured discovery checklist", html: `<p>Stakeholders and decision owners · business outcome and KPI · inputs and data sources (quality, access) · constraints (regulatory, residency, latency, budget) · risk tolerance and failure cost · integration points · success criteria and how they'll be measured.</p>` },
-      { h: "The Architect in go-to-market (official prep course)", html: `<p>The <i>Stakeholder Engagement, Lifecycle &amp; GTM</i> prep course expects the Architect to "lead the Architect's role in a partner go-to-market motion through discovery, a scenario-based demo, technical objection handling, and joint scoping with the Anthropic Applied AI team, so an enterprise opportunity does not stall on questions only you can answer".</p>
+      { h: "The Architect in go-to-market (official prep course)", html: `<p>The <i>Stakeholder Engagement, Lifecycle &amp; GTM</i> prep course expects the Architect to "lead the Architect's role in a partner go-to-market motion through discovery, a scenario-based demo, technical objection handling, and joint scoping with the Anthropic Applied AI team, so an enterprise opportunity does not stall on questions only you can answer".</p><p><b>Exam scope:</b> the course labels this objective, and its demo, joint-scoping and objection-handling sections, as <b>Partner-Track content that the Architect exam doesn't test</b>. Learn it for partner work, but don't expect exam questions on it.</p>
 <p>It also asks you to "run a structured discovery conversation with a non-technical stakeholder" and turn what you learn into architectural requirements and documented assumptions, so that the design traces back to the business case, not to your own technical preference. Unsupportable commitments are cheapest to catch at this stage.</p>` },
       { h: "Discovery and SLAs (official prep course)", html: `<ul>
 <li>Lifecycle: discovery, design, handoff, monitoring, iteration.</li>
@@ -93,7 +93,7 @@
       { h: "Tradeoffs and documentation (official prep course)", html: `<ul>
 <li>Present each tradeoff as what you gain, what you give up and what reversing it would cost (plus compliance posture where regulated).</li>
 <li>Decision records name the decision and date, rejected alternatives, the tradeoff, the owner, the evidence and audit status. The test: could a successor make a safe change from it?</li>
-<li>Record the entry point: direct API by default; Bedrock or Vertex AI with an explicit region (not the global endpoint) and possible feature lag; Microsoft Foundry. Write down who is responsible for what on that route.</li>
+<li>Record the entry point: direct API by default; Bedrock or Vertex AI with an explicit region (not the global endpoint) and possible feature lag; Microsoft Foundry (which varies by hosting form, so check residency per route). Before integration starts, write an <b>entry-point responsibility map</b>: which entry point (API, Claude Code, Bedrock, Vertex AI, Foundry) owns which task, and why.</li>
 </ul>` }
     ],
     example: { title: "Worked example", html: `<p>A draft ADR picks the first-party API for its features but ignores Legal's constraint that inputs stay in the company's cloud. The revision either changes the decision (cloud surface, with feature lag accepted) or records Legal's explicit acceptance with the risk stated. It must not claim ZDR 'addresses residency'.</p>` },
@@ -163,15 +163,15 @@
         <tr><td>Ownership</td><td>On-call, escalation paths, decision owners for prompt or model changes</td></tr></tbody></table>` },
       { h: "After handoff: the feedback loop (official prep course)", html: `<p>The <i>Stakeholder Engagement, Lifecycle &amp; GTM</i> course asks you to "build and operate a stakeholder feedback loop across the deployment lifecycle, naming what triggers review, what an SLA breach requires, and when to iterate versus re-architect, with governance checkpoints built into the same loop". A handoff package should therefore name:</p>
 <ul>
-<li><b>Review triggers:</b> for example an eval score below its threshold, a model deprecation notice, or a change in the data.</li>
+<li><b>Review triggers</b> (the course's governance table): an eval score crossing its threshold, p95 latency over its budget, cost per interaction over the agreed budget, and scheduled checkpoints (such as confirming residency or a periodic output audit) that fire whatever the metrics say.</li>
 <li><b>SLA breach response:</b> who is told, by when, and what is done.</li>
-<li><b>Iterate or re-architect:</b> iterate (prompt, retrieval, configuration) while the design can still meet the requirement; re-architect when the design itself can't.</li>
+<li><b>Iterate or re-architect:</b> first diagnose whether the cause is the prompt, the data or model drift. Then iterate (prompt, retrieval, configuration) while the design can still meet the requirement, and re-architect when the design itself can't.</li>
 <li><b>Governance checkpoints</b> in the same loop, not in a separate process.</li>
 </ul>
 <p>The <i>Team Enablement &amp; Operational Productivity</i> course adds "connecting symptoms to architecture causes and building the team toward self-sufficiency": the receiving team should be able to diagnose and fix problems without the people who built the system.</p>` },
       { h: "After handoff (official prep course)", html: `<ul>
 <li>Run a feedback loop: signals, triage, decide, act, review. Agree a governance table before launch and schedule regulated checkpoints.</li>
-<li>An outcome document has six fields: use case and scope, metric before, metric after, the control, who owns the measurement, and what can be reused.</li>
+<li>An outcome document has six fields: use case and scope, metric before, metric after, the control, who owns the measurement, and what can be reused (the course marks the reuse field as partner-track).</li>
 </ul>` }
     ],
     example: { title: "Worked example", html: `<p>The handoff includes diagrams and dashboards. In week one an alert fires for a 40% refusal-rate spike, and ops doesn't know whether it's normal or what to do. Missing: a runbook entry explaining the alert, likely causes (prompt change, new input type), diagnostic steps, and who decides on a rollback.</p>` },

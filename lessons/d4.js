@@ -242,7 +242,7 @@
 <li><b>Use power analysis</b> to decide how many questions you need to detect the difference you care about. Small evals can only detect large differences.</li>
 </ol>` },
       { h: "A/B and shadow tests (official prep course)", html: `<ul>
-<li>An A/B test needs a specific hypothesis, consistent assignment per user, one primary metric chosen in advance, and a sample size worked out from the smallest effect worth detecting. LLM outputs vary, so expect to need more samples than for UI tests.</li>
+<li>An A/B test needs a specific hypothesis, consistent assignment per user, one primary metric chosen in advance, and a sample size worked out from the smallest effect worth detecting. LLM outputs vary, so expect to need more samples than for deterministic systems.</li>
 <li>Statistically significant isn't the same as worth shipping: check that the effect is large enough to matter, and watch for interaction effects and seasonal shifts in traffic.</li>
 <li><b>Shadow testing</b> runs the candidate on live inputs without showing users its output. It's safer and often the only option in regulated settings, but you lose the downstream signal (what users did next).</li>
 <li>The course's worked case: detecting a 5-point lift from a 70% baseline at 80% power and 5% significance needs roughly 1,500 sessions per group.</li>
@@ -319,12 +319,12 @@
         <tr><td>Model mismatch</td><td>Right context and instructions, but reasoning beyond the tier or effort level (inconsistent on complex cases)</td><td>Raise effort or tier for that route, or decompose the task</td></tr></tbody></table>` },
       { h: "Method", html: `<ol><li>Was the necessary information in context? If not, it's retrieval or a tool.</li><li>If it was, was the instruction clear? If not, it's the prompt.</li><li>If both, is the answer faithful? If not, it's hallucination. If it's faithful but the reasoning is wrong on hard cases, it's model mismatch.</li></ol>` },
       { h: "Failure taxonomy (official prep course)", html: `<ul>
-<li><b>Prompt failure:</b> the instruction is unclear or missing.</li>
-<li><b>Hallucination:</b> the answer isn't supported by the context; fix with grounding and citation checks.</li>
-<li><b>Model mismatch:</b> the task exceeds what the chosen tier does reliably.</li>
-<li><b>Orchestration failure:</b> the orchestrator split or merged work badly between workers.</li>
+<li><b>Prompt failure:</b> the instruction is ambiguous or underspecified. Fix the prompt, not the model.</li>
+<li><b>Hallucination:</b> the output contains ungrounded content. Fix it with grounding (retrieval, tool use, verification); stronger instructions alone won't fix it.</li>
+<li><b>Model mismatch:</b> the tier is wrong for the task, or the model was swapped without re-running the evals. Fix it with eval-gated model selection.</li>
+<li><b>Orchestrator-workers failure:</b> tell a recoverable subagent failure (retry it or flag it) from an unrecoverable orchestrator failure. Diagnosing either needs a trace that spans both.</li>
 </ul>
-<p>Classify outputs as acceptable, needs revision, or override, and map technical metrics to a business KPI when you build, not after launch.</p>` }
+<p>Classify outputs as acceptable, needs revision, or needs override (the Discernment competency from AI Fluency), and map technical metrics to a business KPI when you build, not after launch.</p>` }
     ],
     example: { title: "Worked example", html: `<p>Trace: the agent called <code>get_balance(account="12-345")</code>, got <code>{"error":"invalid format, expected 12345"}</code>, then answered 'balance unavailable'. The root cause is a tool error caused by a parameter-format mismatch. Fix the tool description and schema (show the format, validate and normalize it) rather than the model.</p>` },
     inExam: `If the correct fact is in the retrieved chunk, it isn't retrieval. If the tool returned an error, look there before blaming the prompt or model.`,

@@ -105,7 +105,7 @@
       { h: "Integration layers (official prep course)", html: `<ul>
 <li><b>Identity:</b> the user's role and the data they may see are injected server-side from SSO, never taken from the prompt. Authorization mirrors the permission model the enterprise already has.</li>
 <li><b>Data minimization:</b> send only the fields the task needs, and use reference IDs instead of full PII. The API doesn't retain conversation content by default, but your own application logs can, so redact there too.</li>
-<li><b>Attribution:</b> one API key per tenant or workload, so usage and cost can be traced to their source.</li>
+<li><b>Attribution and isolation:</b> a separate API key per tenant, so usage and cost can be traced to their source and a rate-limit breach can be traced to the tenant that caused it.</li>
 </ul>` }
     ],
     example: { title: "Worked example", html: `<p>An IT-helpdesk agent resets passwords with a domain-admin service account, and any employee can chat with it. Escalation: an employee can get someone else's password reset. Mitigations: act with the requester's identity, require step-up verification for resets, scope the tool to the requester's own account, and keep the admin secret out of context.</p>` },
@@ -269,9 +269,9 @@
 <li><b>Online evals:</b> grade a sample of live traffic continuously (an LLM judge or code checks), so quality drift shows up even when no error is thrown.</li>
 </ul>` },
       { h: "Observability layers (official prep course)", html: `<ul>
-<li>Log four things per call: the request, the response, the context supplied, and the outcome.</li>
+<li>Log four things per call: the <b>request</b> (model version, input tokens, prompt ID), the <b>response</b> (output tokens, latency, stop reason), the <b>context</b> (user role, session ID, whether a cache was applied) and the <b>outcome</b> (whether the result was accepted or rejected downstream).</li>
 <li>Layer it: per-request tracing, aggregate metrics, anomaly alerts (for example, spend above 150% of the 7-day average, or p95 latency over the SLA), and change attribution.</li>
-<li><b>Change attribution</b> separates a model update, a prompt or config change, and data drift, so a regression can be traced to what actually changed.</li>
+<li><b>Change attribution</b> separates three causes, because each needs a different fix: <b>model drift</b> (behavior on stable inputs has changed), <b>data drift</b> (the input distribution has changed) and <b>model-update effects</b> (a new version behaves differently on existing inputs).</li>
 <li>Audit-log coverage differs by surface; check what each one records instead of assuming.</li>
 </ul>` }
     ],

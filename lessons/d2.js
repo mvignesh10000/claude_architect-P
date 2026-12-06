@@ -122,7 +122,7 @@
     inExam: `Choose the revision that fixes the <b>specific</b> missing dimension and keeps the variation the stem says is legitimate. Reject sampling tweaks, a second rewriting call, and all-caps rules.`,
     traps: [
       { t: "Over-constraining", d: "'Exactly 5 bullets of 20 words' breaks legitimate variation." },
-      { t: "Sampling as a fix", d: "Temperature changes don't add missing specification. Current models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) also reject temperature, top_p and top_k with a 400 error." },,
+      { t: "Sampling as a fix", d: "Temperature changes don't add missing specification. On current models, sending temperature, top_p or top_k returns a 400 error (Fable 5.2 and Opus 5.5 reject them outright; Sonnet 5.5 and Haiku 5.5 reject non-default values)." },
       { t: "Post-processing patch", d: "A second LLM to clean up outputs doubles cost instead of fixing the prompt." },
       { t: "Policy restated in every user turn", d: "Standing rules belong in the system prompt, where they are consistent and cacheable." },
       { t: "Mandatory fields with no escape hatch", d: "Forcing a value for every field makes the model invent data. Allow null or 'not found' and say when to use it." },
