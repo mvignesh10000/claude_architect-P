@@ -13,7 +13,9 @@
         <tr><td>Add a control for the residual risk</td><td>Human review for flagged cases; a 'not found' policy</td></tr>
         <tr><td>Change the architecture</td><td>Asynchronous processing for long documents; caching; fallback routing; a different surface for residency</td></tr>
         <tr><td>Tier the SLA</td><td>Latency targets by input size; separate interactive and batch SLAs</td></tr></tbody></table>` },
-      { h: "Structured discovery checklist", html: `<p>Stakeholders and decision owners · business outcome and KPI · inputs and data sources (quality, access) · constraints (regulatory, residency, latency, budget) · risk tolerance and failure cost · integration points · success criteria and how they'll be measured.</p>` }
+      { h: "Structured discovery checklist", html: `<p>Stakeholders and decision owners · business outcome and KPI · inputs and data sources (quality, access) · constraints (regulatory, residency, latency, budget) · risk tolerance and failure cost · integration points · success criteria and how they'll be measured.</p>` },
+      { h: "The Architect in go-to-market (official prep course)", html: `<p>The <i>Stakeholder Engagement, Lifecycle &amp; GTM</i> prep course expects the Architect to "lead the Architect's role in a partner go-to-market motion through discovery, a scenario-based demo, technical objection handling, and joint scoping with the Anthropic Applied AI team, so an enterprise opportunity does not stall on questions only you can answer".</p>
+<p>It also asks you to "run a structured discovery conversation with a non-technical stakeholder" and turn what you learn into architectural requirements and documented assumptions, so that the design traces back to the business case, not to your own technical preference. Unsupportable commitments are cheapest to catch at this stage.</p>` }
     ],
     example: { title: "Worked example", html: `<p>Discovery notes: 'Bot must resolve 100% of billing questions without human handoff.' That's unsupportable, since some questions need account actions or judgment. Resolution: target 'resolve ≥ 70% without handoff, with correct handoff for the rest (≥ 98% correct routing)', and design the escalation path.</p>` },
     inExam: `Find the absolute or the physically impossible number. The fix is a measurable, eval-backed target plus a control. Not 'remove the SLA', and not 'a second model pass to make it 100%'.`,
@@ -63,7 +65,8 @@
     sources: [
       ["Reduce latency", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency"],
       ["Rate limits", "https://platform.claude.com/docs/en/api/rate-limits"],
-      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"]
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
+      ["Official prep course: Stakeholder Engagement, Lifecycle & GTM", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/stakeholder-engagement-lifecycle-gtm"]
     ]
   },
   {
@@ -76,14 +79,18 @@
       { h: "ADR anatomy", html: `<ol><li><b>Context:</b> the problem, stakeholders and constraints (including the one being tested).</li><li><b>Decision:</b> what was chosen.</li><li><b>Alternatives considered:</b> and why each was rejected.</li><li><b>Consequences:</b> the trade-offs accepted (cost, latency, feature lag, ownership).</li><li><b>Residual risk:</b> what can still go wrong, how likely, how it's monitored, and who owns it.</li></ol>` },
       { h: "Calibrated language", html: `<table><thead><tr><th>Overstated</th><th>Calibrated</th></tr></thead><tbody>
         <tr><td>'The model will never return PII.'</td><td>'Redaction plus output filtering; 0 leaks in 5,000 red-team cases; production sampling weekly; incident runbook X.'</td></tr>
-        <tr><td>'Claude always follows the format.'</td><td>'Structured outputs enforce the schema; semantic correctness is 96% on the eval set.'</td></tr></tbody></table>` }
+        <tr><td>'Claude always follows the format.'</td><td>'Structured outputs enforce the schema; semantic correctness is 96% on the eval set.'</td></tr></tbody></table>` },
+      { h: "Present a trade-off someone can decide on (official prep course)", html: `<p>The <i>Stakeholder Engagement, Lifecycle &amp; GTM</i> course asks you to present an architectural trade-off "by pairing each choice with a cost, a risk, and what a reversal would take, so executive and procurement reviews reach a decision instead of stalling". An ADR's options section can use the same shape:</p>
+<table><thead><tr><th>Option</th><th>Cost</th><th>Risk</th><th>What reversing it takes</th></tr></thead><tbody>
+<tr><td>(each option)</td><td>money, time, people</td><td>what can go wrong, and how likely</td><td>effort and time to undo the choice later</td></tr></tbody></table>` }
     ],
     example: { title: "Worked example", html: `<p>A draft ADR picks the first-party API for its features but ignores Legal's constraint that inputs stay in the company's cloud. The revision either changes the decision (cloud surface, with feature lag accepted) or records Legal's explicit acceptance with the risk stated. It must not claim ZDR 'addresses residency'.</p>` },
     inExam: `Choose the revision that adds the missing constraint, states the trade-off accepted for it, and describes model behavior in measured, monitored terms.`,
     traps: [
       { t: "Certainty language", d: "'Will always', 'never', 'guaranteed' about model outputs." },
       { t: "Burying the constraint", d: "Mentioning it without stating how the decision handles it." },
-      { t: "Over-hedging", d: "Vague 'AI may be wrong sometimes' without metrics or monitoring is also weak." }
+      { t: "Over-hedging", d: "Vague 'AI may be wrong sometimes' without metrics or monitoring is also weak." },
+      { t: "Presenting only the recommended option", d: "A review stalls when stakeholders can't see what they give up. Show each option's cost, risk and reversal effort." }
     ],
     rules: [
       ["Draft ignores a stakeholder constraint", "Add it to the context and state the trade-off accepted for it"],
@@ -123,7 +130,8 @@
     },
     sources: [
       ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
-      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"]
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
+      ["Official prep course: Stakeholder Engagement, Lifecycle & GTM", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/stakeholder-engagement-lifecycle-gtm"]
     ]
   },
   {
@@ -139,7 +147,15 @@
         <tr><td>Secrets and access</td><td>Which keys exist, where stored, who owns them, the rotation procedure</td></tr>
         <tr><td>Runbooks</td><td>Rate limits or overload, provider outage and fallback, quality regression, cost spike, model migration, rollback of a prompt change, security incident (injection, leak)</td></tr>
         <tr><td>Quality operations</td><td>How to run the eval suite, release gates, prompt version management, monitoring dashboards and alert meanings</td></tr>
-        <tr><td>Ownership</td><td>On-call, escalation paths, decision owners for prompt or model changes</td></tr></tbody></table>` }
+        <tr><td>Ownership</td><td>On-call, escalation paths, decision owners for prompt or model changes</td></tr></tbody></table>` },
+      { h: "After handoff: the feedback loop (official prep course)", html: `<p>The <i>Stakeholder Engagement, Lifecycle &amp; GTM</i> course asks you to "build and operate a stakeholder feedback loop across the deployment lifecycle, naming what triggers review, what an SLA breach requires, and when to iterate versus re-architect, with governance checkpoints built into the same loop". A handoff package should therefore name:</p>
+<ul>
+<li><b>Review triggers:</b> for example an eval score below its threshold, a model deprecation notice, or a change in the data.</li>
+<li><b>SLA breach response:</b> who is told, by when, and what is done.</li>
+<li><b>Iterate or re-architect:</b> iterate (prompt, retrieval, configuration) while the design can still meet the requirement; re-architect when the design itself can't.</li>
+<li><b>Governance checkpoints</b> in the same loop, not in a separate process.</li>
+</ul>
+<p>The <i>Team Enablement &amp; Operational Productivity</i> course adds "connecting symptoms to architecture causes and building the team toward self-sufficiency": the receiving team should be able to diagnose and fix problems without the people who built the system.</p>` }
     ],
     example: { title: "Worked example", html: `<p>The handoff includes diagrams and dashboards. In week one an alert fires for a 40% refusal-rate spike, and ops doesn't know whether it's normal or what to do. Missing: a runbook entry explaining the alert, likely causes (prompt change, new input type), diagnostic steps, and who decides on a rollback.</p>` },
     inExam: `Pick the item that would actually <b>block operations</b>: an unowned dependency, an undocumented retirement date, or a missing runbook for a likely incident. More diagrams or a chatbot over the docs don't close a content gap.`,
@@ -191,7 +207,9 @@
       ["Migration guides", "https://platform.claude.com/docs/en/about-claude/models/migration-guide"],
       ["Errors", "https://platform.claude.com/docs/en/api/errors"],
       ["Rate limits", "https://platform.claude.com/docs/en/api/rate-limits"],
-      ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"]
+      ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"],
+      ["Official prep course: Stakeholder Engagement, Lifecycle & GTM", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/stakeholder-engagement-lifecycle-gtm"],
+      ["Official prep course: Team Enablement & Operational Productivity", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/developer-productivity-enablement"]
     ]
   }
 );

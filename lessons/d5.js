@@ -20,7 +20,14 @@
 <li><b>Repeat offenders:</b> throttle or ban users who repeatedly try to get around the guardrails.</li>
 <li><b>Chain safeguards:</b> combine several of these rather than relying on one.</li>
 <li><b>Continuous monitoring:</b> regularly analyze outputs for signs of a successful attack and refine the controls.</li>
-</ul>` }
+</ul>` },
+      { h: "Fail closed, not open (official prep course)", html: `<p>The <i>Responsible AI, Safety &amp; Risk</i> prep course asks you to "place input screening, output screening, and tool-call authorization at the appropriate points in the request path", choose between model-based and deterministic checks, "so the system fails closed instead of failing open".</p>
+<ul>
+<li><b>Fail closed:</b> if a check errors, times out or can't give a verdict, the request is blocked or sent to a person. It isn't let through.</li>
+<li>Anthropic's jailbreak guide applies this to screening: if the screening model itself refuses (<code>stop_reason: "refusal"</code>), treat the input as harmful.</li>
+<li><b>Deterministic checks</b> (allowlists, schemas, permission rules) give the same answer every time; use them where the rule can be written down. <b>Model-based checks</b> handle judgment calls such as intent. Tool-call authorization should be enforced in code, not by asking the model.</li>
+</ul>` },
+      { h: "Training reduces; your application enforces", html: `<p>The same course asks you to "distinguish between what the model's training reduces and what your application layer must still enforce". Safety training lowers the chance of harmful or manipulated output, but it isn't a guarantee. Permissions, data access, spend limits, approval gates and audit logs are your system's job.</p>` }
     ],
     example: { title: "Worked example", html: `<p>Misuse: users trick a refund agent into issuing refunds above policy. Legitimate use: refunds up to $200 without waiting. Control: a tool-level cap of $200 per refund and of the original order amount, with anything larger routed to human approval. Refusing all refunds or adding a prompt warning would be the wrong choices.</p>` },
     inExam: `The best answer is usually a <b>deterministic, narrow</b> control on the misuse path. Over-blocking options break the legitimate use; prompt-only options don't close the path.`,
@@ -28,12 +35,15 @@
       { t: "Prompt-only guardrails", d: "A jailbreak or injection can talk around them." },
       { t: "Over-blocking", d: "Removing the capability breaks the legitimate use case." },
       { t: "Wrong layer", d: "An input classifier for a problem that sits at the tool boundary." },
-      { t: "Treating a screening refusal as 'no verdict'", d: "If the screening model refuses to classify the input, the docs say to treat it as harmful, not to let the input through." }
+      { t: "Treating a screening refusal as 'no verdict'", d: "If the screening model refuses to classify the input, the docs say to treat it as harmful, not to let the input through." },
+      { t: "A screen that lets traffic through on error", d: "If a timeout or failed classifier call means 'allow', an attacker only has to make the check fail. Fail closed." },
+      { t: "'The model is safety-trained, so we don't need the gate'", d: "Training reduces risk; it doesn't enforce access rules. Keep deterministic controls in the application layer." }
     ],
     rules: [
       ["Misuse is an excessive or unauthorized action", "Tool-boundary limits (caps, allowlists, scoped credentials)"],
       ["Misuse is a data leak in responses", "Output filtering or redaction plus access control"],
-      ["Misuse is abusive volume", "Input layer: authentication and rate limits"]
+      ["Misuse is abusive volume", "Input layer: authentication and rate limits"],
+      ["Screening check errors or returns no verdict", "Block or route to a human (fail closed)"]
     ],
     terms: [
       ["Guardrail", "A control that prevents or limits misuse at a layer of the system."],
@@ -72,7 +82,8 @@
       ["Mitigate jailbreaks", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"],
       ["Mid-conversation system messages", "https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages"],
       ["Managed Agents permission policies", "https://platform.claude.com/docs/en/managed-agents/permission-policies"],
-      ["Configure permissions (Claude Code)", "https://code.claude.com/docs/en/permissions"]
+      ["Configure permissions (Claude Code)", "https://code.claude.com/docs/en/permissions"],
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
     ]
   },
   {

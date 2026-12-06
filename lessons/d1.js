@@ -468,7 +468,14 @@
         <tr><td>Sandbox for tools</td><td>You build it</td><td>You run it (containers, permissions)</td><td>Managed cloud sandbox, a self-hosted sandbox, or fully self-hosted Managed Agents</td></tr>
         <tr><td>Caching and compaction</td><td>You configure them</td><td>Built into the harness (automatic prompt caching and auto-compaction)</td><td>On by default</td></tr>
         <tr><td>Data custody</td><td>Yours</td><td>Yours</td><td>Stateful sessions persist until deleted; not ZDR/HIPAA-eligible</td></tr>
-        <tr><td>Surfaces</td><td>All</td><td>All (point it at any surface)</td><td>Claude API, Bedrock (AWS-operated beta), Claude Platform on AWS, Google Cloud (Anthropic managed)</td></tr></tbody></table>` }
+        <tr><td>Surfaces</td><td>All</td><td>All (point it at any surface)</td><td>Claude API, Bedrock (AWS-operated beta), Claude Platform on AWS, Google Cloud (Anthropic managed)</td></tr></tbody></table>` },
+      { h: "Three layers to keep apart (official prep course)", html: `<p>The <i>Claude Platform &amp; Solution Design</i> prep course asks you to "distinguish between the Claude entry points a user sees, the build-time interfaces an engineer codes against, and the delivery routes an enterprise procures", and to rule out the ones a governance or regulated-industry constraint forbids <b>before any other trade-off applies</b>.</p>
+<ul>
+<li><b>Entry points a user sees:</b> Claude.ai, Claude Code.</li>
+<li><b>Build-time interfaces an engineer codes against:</b> the API, an SDK, an MCP server.</li>
+<li><b>Delivery routes an enterprise procures:</b> the Anthropic API, Amazon Bedrock, Google Cloud, Microsoft Foundry (the surfaces in the table above).</li>
+</ul>
+<p>The same course asks where each entry point fits "and what customization belongs at each layer". Apply the hard constraint first, then compare the options that are left.</p>` }
     ],
     example: { title: "Worked example", html: `<p>A hospital requires PHI processing to stay on Azure under its existing Microsoft agreements, and would like a hosted agent loop. Residency and compliance are binding, so it uses <b>Claude in Microsoft Foundry</b> (hosted on Azure, with a signed BAA and the HIPAA configuration on its subscription) and a <b>self-hosted</b> runtime (a Messages API loop or the Agent SDK) in its own Azure environment. Managed Agents isn't offered on Foundry and isn't HIPAA-eligible anyway, so the hospital accepts owning session state and the sandbox, plus possible feature differences. A hosted Anthropic runtime would break the binding constraint.</p>` },
     inExam: `Name the binding constraint, pick the surface that satisfies it, then accept the trade-offs that surface brings. Reject any option that claims all requirements are met with 'no trade-off' when they conflict.`,
@@ -478,7 +485,8 @@
       { t: "Marketplace billing ≠ cloud-operated inference", d: "Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed) are billed through the cloud, but Anthropic operates them and processes the data. If the obligation is 'the cloud provider must be the only processor', choose Bedrock or Vertex AI." },
       { t: "Mirroring data", d: "Copying documents into your cloud while still sending model inputs elsewhere doesn't satisfy residency." },
       { t: "ZDR assumed for every model", d: "Fable 5.x requires 30-day retention and isn't available under Legacy ZDR unless Anthropic authorizes it. A ZDR requirement can rule a model out." },
-      { t: "HIPAA everywhere", d: "Anthropic's HIPAA readiness covers the Claude API, Claude Platform on AWS, Google Cloud (Anthropic managed) and Foundry with configuration. Bedrock and Google-managed Vertex follow their own compliance terms; Managed Agents and Claude Code aren't covered." }
+      { t: "HIPAA everywhere", d: "Anthropic's HIPAA readiness covers the Claude API, Claude Platform on AWS, Google Cloud (Anthropic managed) and Foundry with configuration. Bedrock and Google-managed Vertex follow their own compliance terms; Managed Agents and Claude Code aren't covered." },
+      { t: "Comparing cost or latency before compliance", d: "If a governance or residency rule rules out a route, its price or speed doesn't matter. Eliminate first, then weigh trade-offs." }
     ],
     rules: [
       ["Inputs must stay in our cloud boundary", "That cloud's Claude surface (cloud-operated: Bedrock or Vertex AI); a self-hosted runtime, or Managed Agents for Bedrock (beta) where offered; accept feature lag and the runtime trade-offs"],
@@ -544,7 +552,8 @@
       ["Claude in Microsoft Foundry", "https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry"],
       ["Claude Models on Google Cloud", "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview"],
       ["Claude Platform on AWS", "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws"],
-      ["Anthropic Academy: Claude Platform 101 (Managed Agents module)", "https://anthropic.skilljar.com/claude-platform-101"]
+      ["Anthropic Academy: Claude Platform 101 (Managed Agents module)", "https://anthropic.skilljar.com/claude-platform-101"],
+      ["Official prep course: Claude Platform & Solution Design", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/claude-platform-solution-design"]
     ]
   }
 );

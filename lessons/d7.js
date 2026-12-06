@@ -21,6 +21,12 @@
 <li>A marketplace's <b>name</b> places it in a tier. The official names (such as <code>claude-plugins-official</code>) and community names are only accepted for marketplaces sourced from <code>github.com/anthropics/</code> repositories, so a third-party catalog can't pose as Anthropic's.</li>
 <li>Claude Code adds Anthropic's official marketplace the first time you start an interactive session unless a managed policy blocks it. It doesn't add the community marketplace on its own.</li>
 <li>In managed <code>enabledPlugins</code>, <code>true</code> force-enables a plugin and <code>false</code> blocks it at every scope and hides it. Force-enabling doesn't install a plugin whose marketplace isn't registered or allowed.</li>
+</ul>` },
+      { h: "Team setup includes spend controls (Claude Code docs)", html: `<p>The <i>Team Enablement &amp; Operational Productivity</i> prep course lists "the shared configuration, the rollout pattern, the Skills distribution strategy, and the spend controls that belong in team setup". Where the spend controls live depends on how the team pays:</p>
+<ul>
+<li><b>Claude for Teams and Enterprise:</b> the seat allowance is the default ceiling. To let members go past it, turn on usage credits and set spend limits at the organization, group or member level in the claude.ai admin console.</li>
+<li><b>Claude Console (API):</b> set workspace spend limits. Claude Code creates its own "Claude Code" workspace, and you can give that workspace a lower rate limit to protect other production work.</li>
+<li><b>Bedrock, Google Cloud and Foundry:</b> spend controls live in the cloud provider's billing console. Anthropic's analytics don't cover this usage, so attribute it per user with OpenTelemetry or a gateway.</li>
 </ul>` }
     ],
     example: { title: "Worked example", html: `<p>Security requires that no team's Claude Code can write to <code>/infra/prod</code> or use unapproved MCP servers. Teams want their own skills. Package the baseline as a plugin in an internal marketplace; managed settings force-install it, allowlist only the internal and official marketplaces and approved MCP servers, and add deny rules for <code>/infra/prod</code>. Teams add project-scope skills.</p>` },
@@ -76,7 +82,9 @@
       ["Managed MCP configuration", "https://code.claude.com/docs/en/managed-mcp"],
       ["Settings (Claude Code)", "https://code.claude.com/docs/en/settings"],
       ["Skills (Claude Code)", "https://code.claude.com/docs/en/skills"],
-      ["Plugin security and trust", "https://code.claude.com/docs/en/plugins/security"]
+      ["Plugin security and trust", "https://code.claude.com/docs/en/plugins/security"],
+      ["Manage costs effectively (Claude Code)", "https://code.claude.com/docs/en/costs"],
+      ["Official prep course: Team Enablement & Operational Productivity", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/developer-productivity-enablement"]
     ]
   },
   {
