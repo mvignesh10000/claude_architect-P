@@ -240,7 +240,13 @@
 <li><b>Reduce variance within questions:</b> resample several answers per question and use the per-question average.</li>
 <li><b>Analyze paired differences:</b> when both models answer the same questions, compare them question by question.</li>
 <li><b>Use power analysis</b> to decide how many questions you need to detect the difference you care about. Small evals can only detect large differences.</li>
-</ol>` }
+</ol>` },
+      { h: "A/B and shadow tests (official prep course)", html: `<ul>
+<li>An A/B test needs a specific hypothesis, consistent assignment per user, one primary metric chosen in advance, and a sample size worked out from the smallest effect worth detecting. LLM outputs vary, so expect to need more samples than for UI tests.</li>
+<li>Statistically significant isn't the same as worth shipping: check that the effect is large enough to matter, and watch for interaction effects and seasonal shifts in traffic.</li>
+<li><b>Shadow testing</b> runs the candidate on live inputs without showing users its output. It's safer and often the only option in regulated settings, but you lose the downstream signal (what users did next).</li>
+<li>The course's worked case: detecting a 5-point lift from a 70% baseline at 80% power and 5% significance needs roughly 1,500 sessions per group.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>Budget: 900 calls; pilot variance is high (same case flips 20% of the time). Design: 150 stratified cases × 2 configs × 3 trials = 900. Compare per-case mean pass rates in a paired analysis and report a 95% CI on the difference.</p>` },
     inExam: `Check the arithmetic against the budget first, then check that the design has repeated trials and pairing. Before/after comparisons across different time periods are confounded.`,
@@ -248,7 +254,8 @@
       { t: "One run each", d: "Can't separate noise from effect." },
       { t: "Over budget", d: "A statistically ideal design that breaks the stated budget is wrong." },
       { t: "Sequential production comparison", d: "Different weeks, different traffic." },
-      { t: "Treating related questions as independent", d: "Questions that share a passage or document are correlated; cluster the standard errors or the confidence interval is too narrow." }
+      { t: "Treating related questions as independent", d: "Questions that share a passage or document are correlated; cluster the standard errors or the confidence interval is too narrow." },
+      { t: "A win on 50 sessions per arm", d: "The course shows a 'winner' at that size that was noise. Size the test before you read the result." }
     ],
     rules: [
       ["High run-to-run variance", "Multiple trials per case, paired comparison"],
@@ -293,7 +300,8 @@
     sources: [
       ["A statistical approach to model evaluations (Anthropic)", "https://www.anthropic.com/research/statistical-approach-to-model-evals"],
       ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
-      ["Batch processing (cheaper offline eval runs)", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"]
+      ["Batch processing (cheaper offline eval runs)", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"],
+      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"]
     ]
   },
   {
@@ -309,7 +317,14 @@
         <tr><td>Prompt failure</td><td>An instruction is ambiguous or missing, and the model consistently does the 'wrong' thing</td><td>Revise the prompt (scope, format, edge cases)</td></tr>
         <tr><td>Tool or subagent error</td><td>Error payloads, wrong parameters, empty results, timeouts</td><td>Fix the tool contract or description, add validation, error handling and retries</td></tr>
         <tr><td>Model mismatch</td><td>Right context and instructions, but reasoning beyond the tier or effort level (inconsistent on complex cases)</td><td>Raise effort or tier for that route, or decompose the task</td></tr></tbody></table>` },
-      { h: "Method", html: `<ol><li>Was the necessary information in context? If not, it's retrieval or a tool.</li><li>If it was, was the instruction clear? If not, it's the prompt.</li><li>If both, is the answer faithful? If not, it's hallucination. If it's faithful but the reasoning is wrong on hard cases, it's model mismatch.</li></ol>` }
+      { h: "Method", html: `<ol><li>Was the necessary information in context? If not, it's retrieval or a tool.</li><li>If it was, was the instruction clear? If not, it's the prompt.</li><li>If both, is the answer faithful? If not, it's hallucination. If it's faithful but the reasoning is wrong on hard cases, it's model mismatch.</li></ol>` },
+      { h: "Failure taxonomy (official prep course)", html: `<ul>
+<li><b>Prompt failure:</b> the instruction is unclear or missing.</li>
+<li><b>Hallucination:</b> the answer isn't supported by the context; fix with grounding and citation checks.</li>
+<li><b>Model mismatch:</b> the task exceeds what the chosen tier does reliably.</li>
+<li><b>Orchestration failure:</b> the orchestrator split or merged work badly between workers.</li>
+</ul>
+<p>Classify outputs as acceptable, needs revision, or override, and map technical metrics to a business KPI when you build, not after launch.</p>` }
     ],
     example: { title: "Worked example", html: `<p>Trace: the agent called <code>get_balance(account="12-345")</code>, got <code>{"error":"invalid format, expected 12345"}</code>, then answered 'balance unavailable'. The root cause is a tool error caused by a parameter-format mismatch. Fix the tool description and schema (show the format, validate and normalize it) rather than the model.</p>` },
     inExam: `If the correct fact is in the retrieved chunk, it isn't retrieval. If the tool returned an error, look there before blaming the prompt or model.`,
@@ -363,7 +378,8 @@
       ["Troubleshooting tool use", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/troubleshooting-tool-use"],
       ["Reduce hallucinations", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"],
       ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"],
-      ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"]
+      ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"],
+      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"]
     ]
   },
   {

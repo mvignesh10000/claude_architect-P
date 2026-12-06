@@ -15,14 +15,21 @@
         <tr><td>Tier the SLA</td><td>Latency targets by input size; separate interactive and batch SLAs</td></tr></tbody></table>` },
       { h: "Structured discovery checklist", html: `<p>Stakeholders and decision owners · business outcome and KPI · inputs and data sources (quality, access) · constraints (regulatory, residency, latency, budget) · risk tolerance and failure cost · integration points · success criteria and how they'll be measured.</p>` },
       { h: "The Architect in go-to-market (official prep course)", html: `<p>The <i>Stakeholder Engagement, Lifecycle &amp; GTM</i> prep course expects the Architect to "lead the Architect's role in a partner go-to-market motion through discovery, a scenario-based demo, technical objection handling, and joint scoping with the Anthropic Applied AI team, so an enterprise opportunity does not stall on questions only you can answer".</p>
-<p>It also asks you to "run a structured discovery conversation with a non-technical stakeholder" and turn what you learn into architectural requirements and documented assumptions, so that the design traces back to the business case, not to your own technical preference. Unsupportable commitments are cheapest to catch at this stage.</p>` }
+<p>It also asks you to "run a structured discovery conversation with a non-technical stakeholder" and turn what you learn into architectural requirements and documented assumptions, so that the design traces back to the business case, not to your own technical preference. Unsupportable commitments are cheapest to catch at this stage.</p>` },
+      { h: "Discovery and SLAs (official prep course)", html: `<ul>
+<li>Lifecycle: discovery, design, handoff, monitoring, iteration.</li>
+<li>Discovery is listening and writing down, not designing. Ask what the system must do, must not do, must cost and must prove, and record a translation table: what was said, the constraint, the decision, the assumption.</li>
+<li>An SLA states what is measured, what counts as a breach and what happens then. Each threshold traces to a user expectation, business criticality or an eval criterion.</li>
+<li>Production volume often runs one to two orders of magnitude above the pilot, so forecast consumption before launch.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>Discovery notes: 'Bot must resolve 100% of billing questions without human handoff.' That's unsupportable, since some questions need account actions or judgment. Resolution: target 'resolve ≥ 70% without handoff, with correct handoff for the rest (≥ 98% correct routing)', and design the escalation path.</p>` },
     inExam: `Find the absolute or the physically impossible number. The fix is a measurable, eval-backed target plus a control. Not 'remove the SLA', and not 'a second model pass to make it 100%'.`,
     traps: [
       { t: "Doubling down", d: "Adding another model pass to reach an impossible absolute." },
       { t: "Dropping the commitment", d: "The stakeholder still needs something they can rely on." },
-      { t: "A faster, weaker model", d: "Meets one commitment by breaking another." }
+      { t: "A faster, weaker model", d: "Meets one commitment by breaking another." },
+      { t: "Designing during discovery", d: "Proposing solutions in the first meeting stops the stakeholder telling you constraints." }
     ],
     rules: [
       ["Absolute about model behavior", "A measurable target on a maintained eval set, plus a residual-risk control"],
@@ -82,7 +89,12 @@
         <tr><td>'Claude always follows the format.'</td><td>'Structured outputs enforce the schema; semantic correctness is 96% on the eval set.'</td></tr></tbody></table>` },
       { h: "Present a trade-off someone can decide on (official prep course)", html: `<p>The <i>Stakeholder Engagement, Lifecycle &amp; GTM</i> course asks you to present an architectural trade-off "by pairing each choice with a cost, a risk, and what a reversal would take, so executive and procurement reviews reach a decision instead of stalling". An ADR's options section can use the same shape:</p>
 <table><thead><tr><th>Option</th><th>Cost</th><th>Risk</th><th>What reversing it takes</th></tr></thead><tbody>
-<tr><td>(each option)</td><td>money, time, people</td><td>what can go wrong, and how likely</td><td>effort and time to undo the choice later</td></tr></tbody></table>` }
+<tr><td>(each option)</td><td>money, time, people</td><td>what can go wrong, and how likely</td><td>effort and time to undo the choice later</td></tr></tbody></table>` },
+      { h: "Tradeoffs and documentation (official prep course)", html: `<ul>
+<li>Present each tradeoff as what you gain, what you give up and what reversing it would cost (plus compliance posture where regulated).</li>
+<li>Decision records name the decision and date, rejected alternatives, the tradeoff, the owner, the evidence and audit status. The test: could a successor make a safe change from it?</li>
+<li>Record the entry point: direct API by default; Bedrock or Vertex AI with an explicit region (not the global endpoint) and possible feature lag; Microsoft Foundry. Write down who is responsible for what on that route.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>A draft ADR picks the first-party API for its features but ignores Legal's constraint that inputs stay in the company's cloud. The revision either changes the decision (cloud surface, with feature lag accepted) or records Legal's explicit acceptance with the risk stated. It must not claim ZDR 'addresses residency'.</p>` },
     inExam: `Choose the revision that adds the missing constraint, states the trade-off accepted for it, and describes model behavior in measured, monitored terms.`,
@@ -90,7 +102,8 @@
       { t: "Certainty language", d: "'Will always', 'never', 'guaranteed' about model outputs." },
       { t: "Burying the constraint", d: "Mentioning it without stating how the decision handles it." },
       { t: "Over-hedging", d: "Vague 'AI may be wrong sometimes' without metrics or monitoring is also weak." },
-      { t: "Presenting only the recommended option", d: "A review stalls when stakeholders can't see what they give up. Show each option's cost, risk and reversal effort." }
+      { t: "Presenting only the recommended option", d: "A review stalls when stakeholders can't see what they give up. Show each option's cost, risk and reversal effort." },
+      { t: "Approving a price without the reversal cost", d: "The course's case: a per-call price was approved without anyone seeing what undoing the choice would cost later." }
     ],
     rules: [
       ["Draft ignores a stakeholder constraint", "Add it to the context and state the trade-off accepted for it"],
@@ -155,14 +168,19 @@
 <li><b>Iterate or re-architect:</b> iterate (prompt, retrieval, configuration) while the design can still meet the requirement; re-architect when the design itself can't.</li>
 <li><b>Governance checkpoints</b> in the same loop, not in a separate process.</li>
 </ul>
-<p>The <i>Team Enablement &amp; Operational Productivity</i> course adds "connecting symptoms to architecture causes and building the team toward self-sufficiency": the receiving team should be able to diagnose and fix problems without the people who built the system.</p>` }
+<p>The <i>Team Enablement &amp; Operational Productivity</i> course adds "connecting symptoms to architecture causes and building the team toward self-sufficiency": the receiving team should be able to diagnose and fix problems without the people who built the system.</p>` },
+      { h: "After handoff (official prep course)", html: `<ul>
+<li>Run a feedback loop: signals, triage, decide, act, review. Agree a governance table before launch and schedule regulated checkpoints.</li>
+<li>An outcome document has six fields: use case and scope, metric before, metric after, the control, who owns the measurement, and what can be reused.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>The handoff includes diagrams and dashboards. In week one an alert fires for a 40% refusal-rate spike, and ops doesn't know whether it's normal or what to do. Missing: a runbook entry explaining the alert, likely causes (prompt change, new input type), diagnostic steps, and who decides on a rollback.</p>` },
     inExam: `Pick the item that would actually <b>block operations</b>: an unowned dependency, an undocumented retirement date, or a missing runbook for a likely incident. More diagrams or a chatbot over the docs don't close a content gap.`,
     traps: [
       { t: "Diagrams instead of runbooks", d: "Structure doesn't say what to do or whom to call." },
       { t: "Indefinite build-team support", d: "Defeats the handoff." },
-      { t: "Undocumented model lifecycle", d: "Missing retirement dates cause surprise outages. Record the dates for the platform you actually run on: Bedrock and Vertex AI set their own, which can differ from Anthropic's." }
+      { t: "Undocumented model lifecycle", d: "Missing retirement dates cause surprise outages. Record the dates for the platform you actually run on: Bedrock and Vertex AI set their own, which can differ from Anthropic's." },
+      { t: "Rationale in one person's head", d: "In the course's case the reasoning wasn't written down, and a later change broke residency." }
     ],
     rules: [
       ["Ops can't act on an alert", "Runbook: meaning, causes, steps, decision owner"],

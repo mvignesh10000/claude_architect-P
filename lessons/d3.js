@@ -101,6 +101,11 @@
 <li><b>No token passthrough.</b> The MCP security best practices call token passthrough an anti-pattern and say MCP servers must not accept tokens that weren't explicitly issued for them. A server that forwards the client's token to a downstream API breaks audience validation and audit trails.</li>
 <li><b>After a key leaks:</b> revoke and rotate it first, then remove the cause (for example, move a key out of client-side code and behind your own backend).</li>
 <li><b>Attribution:</b> audit logs should record which end user each action was taken for, not only the service account that made the call.</li>
+</ul>` },
+      { h: "Integration layers (official prep course)", html: `<ul>
+<li><b>Identity:</b> the user's role and the data they may see are injected server-side from SSO, never taken from the prompt. Authorization mirrors the permission model the enterprise already has.</li>
+<li><b>Data minimization:</b> send only the fields the task needs, and use reference IDs instead of full PII. The API doesn't retain conversation content by default, but your own application logs can, so redact there too.</li>
+<li><b>Attribution:</b> one API key per tenant or workload, so usage and cost can be traced to their source.</li>
 </ul>` }
     ],
     example: { title: "Worked example", html: `<p>An IT-helpdesk agent resets passwords with a domain-admin service account, and any employee can chat with it. Escalation: an employee can get someone else's password reset. Mitigations: act with the requester's identity, require step-up verification for resets, scope the tool to the requester's own account, and keep the admin secret out of context.</p>` },
@@ -109,7 +114,8 @@
       { t: "Encrypting the token in the prompt", d: "It's still in context, and decryption has to happen somewhere." },
       { t: "Rotation alone", d: "This shortens the exposure window but doesn't remove the exposure or the escalation." },
       { t: "A security-review agent", d: "Probabilistic, and it adds latency. It doesn't fix the posture." },
-      { t: "Authenticated means authorized", d: "A valid identity says nothing about scope. Check what that identity is allowed to do at each hop." }
+      { t: "Authenticated means authorized", d: "A valid identity says nothing about scope. Check what that identity is allowed to do at each hop." },
+      { t: "Clean API, leaky logs", d: "The course's example: SSNs and PHI showed up in the application's request logs. Fix it with server-side redaction and by retrieving only the needed fields, not by trusting the API's retention setting." }
     ],
     rules: [
       ["Secret visible to the model", "Move credential handling to the tool or egress layer"],
@@ -157,7 +163,8 @@
       ["Managed Agents vaults", "https://platform.claude.com/docs/en/managed-agents/vaults"],
       ["MCP specification 2026-07-28: Authorization", "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"],
       ["MCP security best practices", "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"],
-      ["MCP: Security best practices (token passthrough)", "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices"]
+      ["MCP: Security best practices (token passthrough)", "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices"],
+      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"]
     ]
   },
   {
@@ -260,6 +267,12 @@
 <li><b>Two tiers:</b> aggregate metrics on all traffic (rates, tokens, latency percentiles, errors), plus full payloads on a sample, with PII redacted and access controlled.</li>
 <li><b>Percentiles, not means:</b> alert on p95/p99 latency, because a mean hides the slow tail users actually feel.</li>
 <li><b>Online evals:</b> grade a sample of live traffic continuously (an LLM judge or code checks), so quality drift shows up even when no error is thrown.</li>
+</ul>` },
+      { h: "Observability layers (official prep course)", html: `<ul>
+<li>Log four things per call: the request, the response, the context supplied, and the outcome.</li>
+<li>Layer it: per-request tracing, aggregate metrics, anomaly alerts (for example, spend above 150% of the 7-day average, or p95 latency over the SLA), and change attribution.</li>
+<li><b>Change attribution</b> separates a model update, a prompt or config change, and data drift, so a regression can be traced to what actually changed.</li>
+<li>Audit-log coverage differs by surface; check what each one records instead of assuming.</li>
 </ul>` }
     ],
     example: { title: "Worked example", html: `<p>A summarizer's outputs got truncated for a week after a prompt change made responses longer: <code>stop_reason: "max_tokens"</code> rose from 0.5% to 30%. Dashboards tracked only latency and errors. The missing signal was stop_reason distribution with an alert on change.</p>` },
@@ -316,7 +329,8 @@
       ["Errors", "https://platform.claude.com/docs/en/api/errors"],
       ["Cache diagnostics", "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"],
       ["Monitoring Claude Code usage", "https://code.claude.com/docs/en/monitoring-usage"],
-      ["Anthropic Engineering: How we built our multi-agent research system", "https://www.anthropic.com/research/multi-agent-research-system"]
+      ["Anthropic Engineering: How we built our multi-agent research system", "https://www.anthropic.com/research/multi-agent-research-system"],
+      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"]
     ]
   },
   {
@@ -577,6 +591,11 @@
 <li><b>Duplication:</b> a retry after a timeout can repeat a side effect that actually succeeded. Fix with an idempotency key that the downstream service checks.</li>
 <li><b>Streams:</b> the SDKs don't retry an error that arrives mid-stream, so your code must decide whether it's safe to restart.</li>
 <li><b>Fallback routing</b> covers availability (another region, surface or model), but check that the fallback meets the same data-handling and quality requirements.</li>
+</ul>` },
+      { h: "Refusals as an operational signal (official prep course)", html: `<ul>
+<li>A refusal returns <code>stop_reason: "refusal"</code>; newer models add a <code>stop_details</code> category. Handle a missing <code>stop_details</code>, and don't hardcode the category list, because it can change.</li>
+<li>After a refusal, reset or rephrase the context rather than resending the same conversation.</li>
+<li>Put circuit breakers at service boundaries so a failing dependency degrades the feature instead of cascading.</li>
 </ul>` }
     ],
     example: { title: "Worked example", html: `<p>Traces: refunds issued twice, and each duplicate follows a client timeout at 30 s while the payment API completed in 31 s. Control: an idempotency key per refund request (plus backoff for the retry). Raising the timeout only makes the race rarer.</p>` },
@@ -633,7 +652,9 @@
       ["Batch processing", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"],
       ["Refusals and fallback", "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback"],
       ["Task budgets", "https://platform.claude.com/docs/en/build-with-claude/task-budgets"],
-      ["Handle errors (including errors in a stream)", "https://platform.claude.com/docs/en/api/handle-errors"]
+      ["Handle errors (including errors in a stream)", "https://platform.claude.com/docs/en/api/handle-errors"],
+      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"],
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
     ]
   }
 );

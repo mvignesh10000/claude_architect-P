@@ -27,7 +27,12 @@
 <li>Anthropic's jailbreak guide applies this to screening: if the screening model itself refuses (<code>stop_reason: "refusal"</code>), treat the input as harmful.</li>
 <li><b>Deterministic checks</b> (allowlists, schemas, permission rules) give the same answer every time; use them where the rule can be written down. <b>Model-based checks</b> handle judgment calls such as intent. Tool-call authorization should be enforced in code, not by asking the model.</li>
 </ul>` },
-      { h: "Training reduces; your application enforces", html: `<p>The same course asks you to "distinguish between what the model's training reduces and what your application layer must still enforce". Safety training lowers the chance of harmful or manipulated output, but it isn't a guarantee. Permissions, data access, spend limits, approval gates and audit logs are your system's job.</p>` }
+      { h: "Training reduces; your application enforces", html: `<p>The same course asks you to "distinguish between what the model's training reduces and what your application layer must still enforce". Safety training lowers the chance of harmful or manipulated output, but it isn't a guarantee. Permissions, data access, spend limits, approval gates and audit logs are your system's job.</p>` },
+      { h: "Layers and control points (official prep course)", html: `<ul>
+<li>Four layers: trained model behavior (Anthropic's), then the system prompt, runtime screening and authorization, which the architect owns.</li>
+<li>Three control points: <b>input screening</b>, <b>output screening</b> and <b>tool authorization</b>. Authorization is deterministic; chain model-based checks with deterministic ones.</li>
+<li>Your guardrails should <b>fail closed</b>: if a check errors or times out, block the action. Anthropic's built-in protections aren't configurable.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>Misuse: users trick a refund agent into issuing refunds above policy. Legitimate use: refunds up to $200 without waiting. Control: a tool-level cap of $200 per refund and of the original order amount, with anything larger routed to human approval. Refusing all refunds or adding a prompt warning would be the wrong choices.</p>` },
     inExam: `The best answer is usually a <b>deterministic, narrow</b> control on the misuse path. Over-blocking options break the legitimate use; prompt-only options don't close the path.`,
@@ -37,7 +42,8 @@
       { t: "Wrong layer", d: "An input classifier for a problem that sits at the tool boundary." },
       { t: "Treating a screening refusal as 'no verdict'", d: "If the screening model refuses to classify the input, the docs say to treat it as harmful, not to let the input through." },
       { t: "A screen that lets traffic through on error", d: "If a timeout or failed classifier call means 'allow', an attacker only has to make the check fail. Fail closed." },
-      { t: "'The model is safety-trained, so we don't need the gate'", d: "Training reduces risk; it doesn't enforce access rules. Keep deterministic controls in the application layer." }
+      { t: "'The model is safety-trained, so we don't need the gate'", d: "Training reduces risk; it doesn't enforce access rules. Keep deterministic controls in the application layer." },
+      { t: "One output filter as the only control", d: "The course's case: the filter screened the reply, but the refund tool had already run. Authorize the action before it happens." }
     ],
     rules: [
       ["Misuse is an excessive or unauthorized action", "Tool-boundary limits (caps, allowlists, scoped credentials)"],
@@ -121,7 +127,8 @@
       ["Untrusted content + privileged tools", "Least privilege, deterministic constraints, isolation"],
       ["Third-party MCP server or Skill", "Vet, pin, sandbox, restrict permissions"],
       ["Private data + untrusted content + egress", "Remove one leg (usually egress)"],
-      ["Third-party Skill before installation", "Audit every bundled file; reject unexpected network calls or file access"]
+      ["Third-party Skill before installation", "Audit every bundled file; reject unexpected network calls or file access"],
+      ["Third-party Skill audit verdict", "Record approve, reject or remediate, with sandboxed least-privilege testing and a trusted-source policy"]
     ],
     terms: [
       ["Prompt injection", "Untrusted content that causes a model to follow attacker instructions."],
@@ -165,7 +172,8 @@
       ["Agent SDK secure deployment", "https://code.claude.com/docs/en/agent-sdk/secure-deployment"],
       ["MCP security best practices", "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"],
       ["Mitigate jailbreaks and prompt injections", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"],
-      ["Agent Skills overview (security considerations)", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"]
+      ["Agent Skills overview (security considerations)", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"],
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
     ]
   },
   {
@@ -180,7 +188,8 @@
         <tr><td>Failure modes</td><td>Hallucinated facts, wrong tool actions, silent tool failures</td><td>Evals, grounding, validation, monitoring, HITL</td></tr>
         <tr><td>Token and quota exhaustion</td><td>Runaway loops, prompt-bombing, shared rate limits starving other apps</td><td>Max turns, task or session budgets, per-user quotas, separate workspaces</td></tr>
         <tr><td>Dependency and supply chain</td><td>Unpinned MCP servers or Skills, single-provider outage, model retirement</td><td>Pinning, vetting, fallback routing, migration plans</td></tr></tbody></table>` },
-      { h: "Ranking exposure", html: `<ul><li><b>Likelihood:</b> who can trigger it (anyone vs. insiders vs. an upstream compromise), how easily, and how often.</li><li><b>Impact:</b> data breach, financial loss and safety rank above cost overrun and degraded quality.</li><li>Rank first the risks with <b>high reach and high impact</b>.</li></ul>` }
+      { h: "Ranking exposure", html: `<ul><li><b>Likelihood:</b> who can trigger it (anyone vs. insiders vs. an upstream compromise), how easily, and how often.</li><li><b>Impact:</b> data breach, financial loss and safety rank above cost overrun and degraded quality.</li><li>Rank first the risks with <b>high reach and high impact</b>.</li></ul>` },
+      { h: "Risk register fields (official prep course)", html: `<p>Categories to cover: direct injection, indirect injection, token-budget exhaustion, tool or action abuse, and data exposure. Each register entry records the category, the component, likelihood × impact, the mitigation, an owner and the evidence the control works.</p>` }
     ],
     example: { title: "Worked example", html: `<p>An internal agent (employees only) with read-only access, using an unpinned community MCP server and with no loop limit. Ranking: (1) supply chain, because a compromised server runs with the agent's access; (2) quota exhaustion from runaway loops; (3) attack surface, low because users are authenticated and access is read-only.</p>` },
     inExam: `Weigh who can reach the risk and what it would cost. A public, untrusted-input path to sensitive data usually tops the list.`,
@@ -232,7 +241,8 @@
       ["Managed Agents budgets", "https://platform.claude.com/docs/en/managed-agents/budgets"],
       ["Rate limits", "https://platform.claude.com/docs/en/api/rate-limits"],
       ["Plugin security and trust (Claude Code)", "https://code.claude.com/docs/en/plugins/security"],
-      ["Model deprecations", "https://platform.claude.com/docs/en/about-claude/model-deprecations"]
+      ["Model deprecations", "https://platform.claude.com/docs/en/about-claude/model-deprecations"],
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
     ]
   },
   {
@@ -247,7 +257,12 @@
         <tr><td>Reversible and auditable (update a record with history)</td><td>No gate; log it; rely on undo</td></tr>
         <tr><td>Bounded by a deterministic constraint (scale within limits; email only to the address on file)</td><td>No gate; enforce the bound in the tool</td></tr>
         <tr><td>Irreversible or high-stakes (payments, deletions, external publication, legal commitments)</td><td><b>Pre-execution gate</b></td></tr></tbody></table>` },
-      { h: "Gate design", html: `<ul><li>Gate the <b>action</b>, not the plan: execution can diverge from an approved plan.</li><li>Show the approver the exact action and parameters plus the evidence.</li><li>Gates must be <b>deterministic</b> (rule-triggered), not triggered by model confidence.</li><li>Use asynchronous approval so other work continues while one action waits.</li><li>Platform gates: Claude Code permission rules <code>allow</code>, <code>ask</code> and <code>deny</code> by tool and pattern, and deny rules apply in every mode. Managed Agents permission policies are <code>always_allow</code>, <code>always_ask</code> (the session pauses for your approval) and <code>auto</code> (the server runs, denies or pauses each call). In your own Messages API loop, the gate is code that runs before the tool executes.</li></ul>` }
+      { h: "Gate design", html: `<ul><li>Gate the <b>action</b>, not the plan: execution can diverge from an approved plan.</li><li>Show the approver the exact action and parameters plus the evidence.</li><li>Gates must be <b>deterministic</b> (rule-triggered), not triggered by model confidence.</li><li>Use asynchronous approval so other work continues while one action waits.</li><li>Platform gates: Claude Code permission rules <code>allow</code>, <code>ask</code> and <code>deny</code> by tool and pattern, and deny rules apply in every mode. Managed Agents permission policies are <code>always_allow</code>, <code>always_ask</code> (the session pauses for your approval) and <code>auto</code> (the server runs, denies or pauses each call). In your own Messages API loop, the gate is code that runs before the tool executes.</li></ul>` },
+      { h: "Routing to review (official prep course)", html: `<ul>
+<li>Reversibility and cost set the stakes; calibrated confidence sets how much volume goes to review. Low confidence <b>and</b> an irreversible or costly action goes to review before the action.</li>
+<li>Placement options: before the action, after it as an audit, or sampled.</li>
+<li>Show reviewers the inputs, the output and why it was flagged. Too many approvals cause consent fatigue, so prefer approving a plan over approving each step.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>A procurement agent: search suppliers (no gate), draft a PO (no gate), send the PO to the supplier (gate: legal commitment), update an internal tracker (no gate, reversible). One gate in the right place; nothing else waits.</p>` },
     inExam: `The answer gates exactly the irreversible or high-stakes step and constrains the others deterministically. Gating everything, gating nothing, gating only the plan, or gating by confidence are all distractors.`,
@@ -299,7 +314,8 @@
       ["Permission modes (Claude Code)", "https://code.claude.com/docs/en/permission-modes"],
       ["Configure permissions (Claude Code)", "https://code.claude.com/docs/en/permissions"],
       ["Managed Agents permission policies", "https://platform.claude.com/docs/en/managed-agents/permission-policies"],
-      ["Agent SDK permissions", "https://code.claude.com/docs/en/agent-sdk/permissions"]
+      ["Agent SDK permissions", "https://code.claude.com/docs/en/agent-sdk/permissions"],
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
     ]
   },
   {
@@ -322,7 +338,8 @@
 <li>The data retention page lists features that are eligible for ZDR but <b>not</b> for HIPAA: for example context editing, tool search, threshold compaction, web fetch and OpenTelemetry export.</li>
 <li>The docs say a ZDR arrangement doesn't block such a feature, so a request that succeeds isn't proof of coverage. Before sending PHI through a feature, check the HIPAA Implementation Guide and your BAA, not only the tables.</li>
 <li>Organizations with a ZDR arrangement can't call the Claude API directly from a browser: cross-origin requests are rejected, so calls must go through your own back end.</li>
-</ul>` }
+</ul>` },
+      { h: "Control register (official prep course)", html: `<p>Map each obligation to a control, an owner and an evidence artifact. Examples: HIPAA via a HIPAA-ready plan or first-party API under a BAA with eligible features only (security lead); FedRAMP via an authorized route (platform owner); residency via configuration plus a data-flow record that includes logs and caches (data owner). Training use and retention are separate claims; check each.</p>` }
     ],
     example: { title: "Worked example", html: `<p>A SaaS vendor's EU customers require EU processing, deletion on request, and per-customer isolation. Control set: an EU-region cloud surface, per-tenant vector namespaces and keys, a deletion workflow covering logs, indexes and memory, and audit logs of access. ZDR alone would satisfy none of these.</p>` },
     inExam: `Match each obligation to its evidencing control. Watch for 'ZDR solves residency' and 'prompt instructions satisfy access control'.`,
@@ -330,7 +347,8 @@
       { t: "ZDR = residency", d: "The most common distractor." },
       { t: "Encryption as compliance evidence", d: "Necessary hygiene, but it doesn't show where processing happens or who accessed data." },
       { t: "Partial erasure", d: "Forgetting embeddings, caches and memory files." },
-      { t: "'It worked, so it's covered'", d: "A feature can be ZDR-eligible and still outside your BAA. Coverage comes from the BAA and the HIPAA Implementation Guide, not from a successful request." }
+      { t: "'It worked, so it's covered'", d: "A feature can be ZDR-eligible and still outside your BAA. Coverage comes from the BAA and the HIPAA Implementation Guide, not from a successful request." },
+      { t: "Residency stops at the model call", d: "The course's case: inference stayed in-region but logs were written to a second region. The data-flow record must cover logs and caches." }
     ],
     rules: [
       ["Residency obligation", "Deployment surface and region"],
@@ -378,7 +396,8 @@
       ["Workspaces", "https://platform.claude.com/docs/en/manage-claude/workspaces"],
       ["Customer-managed encryption keys", "https://platform.claude.com/docs/en/manage-claude/cmek"],
       ["Claude Code zero data retention", "https://code.claude.com/docs/en/zero-data-retention"],
-      ["Claude Platform on AWS (data processing)", "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws"]
+      ["Claude Platform on AWS (data processing)", "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws"],
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
     ]
   },
   {
@@ -393,7 +412,8 @@
         <tr><td>Prompt-framing bias</td><td>Proxies ('culture fit', zip code), leading wording or skewed examples in the prompt; changing the prompt closes the gap</td><td>Remove proxies, use explicit job- or task-relevant criteria, balanced examples</td></tr>
         <tr><td>Evaluation-design bias</td><td>The eval set or judge is unrepresentative, or the success metric encodes historical bias (e.g. matching past decisions)</td><td>Representative eval sets, fairness metrics, calibrated judges, counterfactual tests</td></tr></tbody></table>` },
       { h: "Gathering evidence", html: `<ul><li><b>Counterfactual testing:</b> change only the group attribute (name, pronoun, dialect) and measure the output difference.</li><li><b>Ablation:</b> remove or alter one prompt element at a time to see which change closes the gap.</li><li><b>Slice metrics:</b> report performance per group, not only overall.</li></ul>` },
-      { h: "What Anthropic's research found", html: `<p>In <i>Evaluating and mitigating discrimination in language model decisions</i>, Anthropic varied demographic details across 70 decision scenarios and found patterns of positive and negative discrimination when no intervention was applied. Careful prompt engineering significantly reduced both. The paper also states that Anthropic doesn't endorse or permit using language models to make automated decisions for the high-risk use cases it studied. For those, keep a human decision-maker.</p>` }
+      { h: "What Anthropic's research found", html: `<p>In <i>Evaluating and mitigating discrimination in language model decisions</i>, Anthropic varied demographic details across 70 decision scenarios and found patterns of positive and negative discrimination when no intervention was applied. Careful prompt engineering significantly reduced both. The paper also states that Anthropic doesn't endorse or permit using language models to make automated decisions for the high-risk use cases it studied. For those, keep a human decision-maker.</p>` },
+      { h: "Where bias enters (official prep course)", html: `<p>Four injection points: the corpus, the prompt framing, the examples and the routing. Break results down per subgroup, log decisions, and write explanations for three audiences: the user, the regulator and the build team.</p>` }
     ],
     example: { title: "Worked example", html: `<p>A loan-explanation assistant gives harsher wording for applicants from certain postcodes. Ablation: removing the postcode from the prompt closes the gap, so this is prompt framing (a proxy variable). Remove it, and keep a counterfactual postcode test in the eval suite.</p>` },
     inExam: `Follow the evidence to the source. If a prompt change closes the gap, it's framing. If the gap persists across prompts and the corpus is skewed, it's data. If the eval rewards past outcomes or misses groups, it's evaluation design.`,
@@ -442,7 +462,8 @@
     },
     sources: [
       ["Evaluating and mitigating discrimination in language model decisions (Anthropic)", "https://www.anthropic.com/research/evaluating-and-mitigating-discrimination-in-language-model-decisions"],
-      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"]
+      ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
     ]
   }
 );

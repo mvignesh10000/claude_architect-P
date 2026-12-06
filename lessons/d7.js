@@ -27,14 +27,22 @@
 <li><b>Claude for Teams and Enterprise:</b> the seat allowance is the default ceiling. To let members go past it, turn on usage credits and set spend limits at the organization, group or member level in the claude.ai admin console.</li>
 <li><b>Claude Console (API):</b> set workspace spend limits. Claude Code creates its own "Claude Code" workspace, and you can give that workspace a lower rate limit to protect other production work.</li>
 <li><b>Bedrock, Google Cloud and Foundry:</b> spend controls live in the cloud provider's billing console. Anthropic's analytics don't cover this usage, so attribute it per user with OpenTelemetry or a gateway.</li>
-</ul>` }
+</ul>` },
+      { h: "Four ways to distribute a Skill (official prep course)", html: `<ul>
+<li><b>Org-provisioned</b> (Organization settings › Skills): reaches everyone; users can switch it off but not remove it; no version pinning or rollback.</li>
+<li><b>Plugin</b> assigned to groups or the organization: version-controlled updates and rollback. Use it when a shared asset needs targeting or a way back.</li>
+<li><b>Claude Code project Skill</b> in <code>.claude/skills/</code>: versions with the repository.</li>
+<li><b>API Skill</b>: called by your own products, with explicit version pinning.</li>
+</ul>
+<p>Server-managed settings are a separate channel for configuration, not Skills. Roll out with a champion per team, then batches, from a shared baseline (CLAUDE.md, tools and MCP servers, permission posture). Set the spend posture up front: model defaults, allowlists, effort guidance, and spend, rate and per-user caps.</p>` }
     ],
     example: { title: "Worked example", html: `<p>Security requires that no team's Claude Code can write to <code>/infra/prod</code> or use unapproved MCP servers. Teams want their own skills. Package the baseline as a plugin in an internal marketplace; managed settings force-install it, allowlist only the internal and official marketplaces and approved MCP servers, and add deny rules for <code>/infra/prod</code>. Teams add project-scope skills.</p>` },
     inExam: `'Must hold even if a team edits local settings' → managed settings. 'Distribute and update one workflow to many teams' → plugin + marketplace. CLAUDE.md is advisory, not enforcement.`,
     traps: [
       { t: "Copying .claude/ into every repository", d: "Teams can edit or delete it; nothing is enforced." },
       { t: "CLAUDE.md as enforcement", d: "It's context, not a control." },
-      { t: "Forking Claude Code", d: "Heavy maintenance when plugins and managed settings exist." }
+      { t: "Forking Claude Code", d: "Heavy maintenance when plugins and managed settings exist." },
+      { t: "A shared skill with no way back", d: "The course's case: an edit broke a release-notes skill for every team, and there was no rollback. Ship shared assets in a versioned plugin with an owner." }
     ],
     rules: [
       ["Control must hold org-wide", "Managed settings (deny rules, marketplace and MCP allowlists, disable bypass)"],
@@ -190,6 +198,11 @@
 <li><b>Code Review</b> (Team and Enterprise) runs several agents on a pull request, verifies the findings against the code, and posts inline comments ranked by severity plus a check run. By itself it doesn't approve or block the pull request, and the docs warn that a review with no findings doesn't mean the code is error-free or secure.</li>
 <li>Its instructions (<code>REVIEW.md</code>) are read from the base or default branch, never from the pull request's own changes, so a PR can't rewrite its own review rules. It isn't available with ZDR or the HIPAA configuration.</li>
 <li>The <b>GitHub Action</b> only starts for users with write access on issue and PR events, and rejects bot actors unless they're listed in <code>allowed_bots</code>. The docs say to store keys as GitHub Secrets, grant the workflow only the permissions it needs, and review Claude's changes before merging.</li>
+</ul>` },
+      { h: "Verification checklist and support (official prep course)", html: `<ul>
+<li>AI-generated code passes a team checklist covering correctness, security, maintainability and human understanding. Automate what you can with tests and evals.</li>
+<li>Adoption fails in two common ways: lumpy adoption (a few heavy users) and stalling at basic chat.</li>
+<li>For support, map symptom to cause to check. Quality drops with no code change: model, prompt or retrieval drift. Latency: context growth, a slow tool or cache misses. Intermittent tool failures: auth, rate limits or unhandled errors. Rising cost: model tier creep or a caching regression. Capture these in runbooks with escalation paths.</li>
 </ul>` }
     ],
     example: { title: "Worked example", html: `<p>A fintech's AI-assisted PRs grew 3× and an injection flaw shipped in payments code. Controls: CODEOWNERS requires a payments engineer's approval; PRs over 400 lines must be split; SAST is mandatory in CI; the author must explain the change in the PR description. AI review bots stay as an extra signal only.</p>` },
@@ -197,7 +210,8 @@
     traps: [
       { t: "AI approving AI", d: "Doesn't create human ownership." },
       { t: "Attribution as accountability", d: "Visibility, not responsibility." },
-      { t: "Banning AI", d: "Breaks the productivity constraint." }
+      { t: "Banning AI", d: "Breaks the productivity constraint." },
+      { t: "Merging code nobody can explain", d: "Human understanding is a checklist item; passing tests isn't enough." }
     ],
     rules: [
       ["Ownership unclear after an AI-assisted incident", "Named author plus required qualified approval (CODEOWNERS and branch protection)"],
@@ -240,7 +254,8 @@
       ["Claude Code security", "https://code.claude.com/docs/en/security"],
       ["Code Review (Claude Code)", "https://code.claude.com/docs/en/code-review"],
       ["Claude Code GitHub Actions", "https://code.claude.com/docs/en/github-actions"],
-      ["Settings (Claude Code)", "https://code.claude.com/docs/en/settings"]
+      ["Settings (Claude Code)", "https://code.claude.com/docs/en/settings"],
+      ["Official prep course: Team Enablement & Operational Productivity", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/developer-productivity-enablement"]
     ]
   }
 );
