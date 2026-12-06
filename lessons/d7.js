@@ -172,7 +172,7 @@
       ["Run Claude Code programmatically (headless)", "https://code.claude.com/docs/en/headless"],
       ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"],
       ["Claude Code GitHub Actions", "https://code.claude.com/docs/en/github-actions"],
-      ["Anthropic Academy: Claude Code in Action", "https://anthropic.skilljar.com/claude-code-in-action"],
+      ["Claude Academy: Claude Code in Action", "https://academy.claude.com/courses/claude-code-in-action"],
       ["Configure the sandboxed Bash tool", "https://code.claude.com/docs/en/sandboxing"],
       ["CLI reference", "https://code.claude.com/docs/en/cli-reference"]
     ]

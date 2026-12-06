@@ -73,7 +73,7 @@
       ["Demystifying evals for AI agents (Anthropic)", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"],
       ["Reduce hallucinations", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"],
       ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"],
-      ["Anthropic Academy: Introduction to evals", "https://academy.claude.com/courses/introduction-to-evals"]
+      ["Claude Academy: Introduction to evals", "https://academy.claude.com/courses/introduction-to-evals"]
     ]
   },
   {
@@ -148,8 +148,8 @@
     sources: [
       ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
       ["Demystifying evals for AI agents (Anthropic)", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"],
-      ["Anthropic Academy: Building with the Claude API (prompt evaluation module)", "https://anthropic.skilljar.com/claude-with-the-anthropic-api"],
-      ["Anthropic Academy: Introduction to evals", "https://academy.claude.com/courses/introduction-to-evals"]
+      ["Claude Academy: Building with the Claude API (prompt evaluation module)", "https://academy.claude.com/courses/building-with-the-claude-api"],
+      ["Claude Academy: Introduction to evals", "https://academy.claude.com/courses/introduction-to-evals"]
     ]
   },
   {

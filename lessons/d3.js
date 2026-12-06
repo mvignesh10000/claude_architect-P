@@ -398,7 +398,7 @@
       ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"],
       ["Search results", "https://platform.claude.com/docs/en/build-with-claude/search-results"],
       ["Embeddings", "https://platform.claude.com/docs/en/build-with-claude/embeddings"],
-      ["Anthropic Academy: Building with the Claude API (RAG module)", "https://anthropic.skilljar.com/claude-with-the-anthropic-api"]
+      ["Claude Academy: Building with the Claude API (RAG module)", "https://academy.claude.com/courses/building-with-the-claude-api"]
     ]
   },
   {
@@ -477,10 +477,10 @@
       ["MCP connector (Messages API)", "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector"],
       ["Managed Agents MCP connector", "https://platform.claude.com/docs/en/managed-agents/mcp-connector"],
       ["Managed Agents multiagent orchestration", "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration"],
-      ["Anthropic Academy: Model Context Protocol: Advanced Topics", "https://anthropic.skilljar.com/model-context-protocol-advanced-topics"],
+      ["Claude Academy: Model Context Protocol: Advanced Topics", "https://academy.claude.com/courses/model-context-protocol-advanced-topics"],
       ["MCP: What is the Model Context Protocol?", "https://modelcontextprotocol.io/docs/getting-started/intro"],
       ["Claude Code: Run Claude Code programmatically (headless)", "https://code.claude.com/docs/en/headless"],
-      ["Anthropic Academy: Introduction to Model Context Protocol", "https://anthropic.skilljar.com/introduction-to-model-context-protocol"]
+      ["Claude Academy: Introduction to Model Context Protocol", "https://academy.claude.com/courses/introduction-to-model-context-protocol"]
     ]
   },
   {

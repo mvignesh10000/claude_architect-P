@@ -195,7 +195,13 @@
         <tr><td>Evaluator-optimizer</td><td>Clear evaluation criteria exist and iteration measurably helps</td></tr></tbody></table><p>If the precondition is missing, the pattern is wrong: evaluator-optimizer with no written standard has nothing to check against, and orchestrator-workers on known steps does chaining's job at extra cost.</p>` },
       { h: "Argue a choice the way the exam does", html: `<p>A defensible pattern choice has four parts: (1) the pattern matches the selection cue in the stem; (2) it meets every stated requirement; (3) nothing simpler would do; (4) nothing more complex is worth its cost. Anthropic's guidance: find the simplest solution that works and add complexity only when it demonstrably improves outcomes.</p>` },
       { h: "Where agents run on the Claude Platform", html: `<p>Anthropic offers two ways to build agents: the <b>Messages API</b> (you write the loop, for fine-grained control) and <b>Claude Managed Agents</b> (a pre-built harness running in managed infrastructure, best for long-running and asynchronous work). Managed Agents are defined by an <b>agent</b> (model, system prompt, tools, MCP servers, Skills), an <b>environment</b> (cloud sandbox or self-hosted sandbox), <b>sessions</b> and <b>events</b>. Choosing a pattern and choosing a runtime are separate decisions (see lesson 1.6).</p>` },
-      { h: "How Skills work (Agent Skills docs)", html: `<ul><li><b>Progressive disclosure in three levels:</b> the <code>name</code> and <code>description</code> from the <code>SKILL.md</code> frontmatter are always loaded (about 100 tokens per Skill). The <code>SKILL.md</code> body loads when the Skill triggers (Anthropic suggests keeping it under 5k tokens). Bundled files load only when read, and scripts run with only their output entering context.</li><li>The <b>description decides triggering</b>, so it must say what the Skill does and when to use it.</li><li>Skills work across Claude Code, the Claude API (through the code execution tool's container), claude.ai and Managed Agents. On the API they aren't ZDR-eligible.</li><li>A third-party Skill is code and instructions that run with your agent's access. Treat it as a supply-chain dependency: review it, then pin it.</li></ul>` }
+      { h: "How Skills work (Agent Skills docs)", html: `<ul><li><b>Progressive disclosure in three levels:</b> the <code>name</code> and <code>description</code> from the <code>SKILL.md</code> frontmatter are always loaded (about 100 tokens per Skill). The <code>SKILL.md</code> body loads when the Skill triggers (Anthropic suggests keeping it under 5k tokens). Bundled files load only when read, and scripts run with only their output entering context.</li><li>The <b>description decides triggering</b>, so it must say what the Skill does and when to use it.</li><li>Skills work across Claude Code, the Claude API (through the code execution tool's container), claude.ai and Managed Agents. On the API they aren't ZDR-eligible.</li><li>A third-party Skill is code and instructions that run with your agent's access. Treat it as a supply-chain dependency: review it, then pin it.</li></ul>` },
+      { h: "How the official prep course frames the choice", html: `<ul>
+<li>Patterns sit on a spectrum: augmented LLM, then workflows (prompt chaining, routing, parallelization, evaluator-optimizer), then agents.</li>
+<li>The course weighs five factors: <b>predictability, error cost, observability, latency and cost</b>. The tightest constraint decides, and when error cost is the binding one, it picks the pattern.</li>
+<li>It names five reference architectures (an agent, RAG, a document-processing pipeline built on evaluator-optimizer, routing, and a coding agent) and says to combine them when different parts of a system fail in different ways.</li>
+<li>Its most common mistake: using retrieval as a stand-in for <b>live state</b>. A balance or order status lives in your system and needs a tool call, not a search over indexed documents.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>A university wants (a) the same five-step transcript evaluation for every application, (b) a student helpdesk where questions fall into admissions, financial aid and housing, and (c) a research assistant that explores unfamiliar literature. The fits are (a) <b>prompt chaining</b>, (b) <b>routing</b>, and (c) an <b>agent</b>. If ten departments need the same 'grading-policy' procedure inside their own agents, package it as a <b>Skill</b>.</p>` },
     inExam: `The exam penalizes over-engineering as much as under-engineering. A fixed pipeline handled by an autonomous agent is wrong, and so is one mega-prompt for a task that needs staged quality gates.`,
@@ -205,7 +211,8 @@
       { t: "Evaluator-optimizer without criteria", d: "The refine loop needs a measurable standard to evaluate against." },
       { t: "One monolithic prompt", d: "It gives you no intermediate outputs to validate or audit." },
       { t: "Orchestrator-workers on known steps", d: "If you can write the steps down in advance, prompt chaining does the same work more cheaply and predictably." },
-      { t: "Agent for an audited process", d: "Agent paths change from run to run, which conflicts with an audit requirement to see the same steps every time." }
+      { t: "Agent for an audited process", d: "Agent paths change from run to run, which conflicts with an audit requirement to see the same steps every time." },
+      { t: "Retrieval for live data", d: "Indexed documents go stale. Current records such as balances, orders or tickets come from a tool call to the system that owns them." }
     ],
     rules: [
       ["Known, identical steps every run", "Workflow (prompt chaining with gates)"],
@@ -263,7 +270,8 @@
       ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"],
       ["Claude Managed Agents overview", "https://platform.claude.com/docs/en/managed-agents/overview"],
       ["Skills in Claude Code", "https://code.claude.com/docs/en/skills"],
-      ["Anthropic Academy: Introduction to agent skills", "https://anthropic.skilljar.com/introduction-to-agent-skills"]
+      ["Claude Academy: Introduction to agent skills", "https://academy.claude.com/courses/introduction-to-agent-skills"],
+      ["Official prep course: Claude Platform & Solution Design", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/claude-platform-solution-design"]
     ]
   },
   {
@@ -358,7 +366,7 @@
       ["Multiagent orchestration (Managed Agents)", "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration"],
       ["Optimizing for cost and intelligence", "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence"],
       ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"],
-      ["Anthropic Academy: Introduction to subagents", "https://anthropic.skilljar.com/introduction-to-subagents"]
+      ["Claude Academy: Introduction to subagents", "https://academy.claude.com/courses/introduction-to-subagents"]
     ]
   },
   {
@@ -471,11 +479,18 @@
         <tr><td>Surfaces</td><td>All</td><td>All (point it at any surface)</td><td>Claude API, Bedrock (AWS-operated beta), Claude Platform on AWS, Google Cloud (Anthropic managed)</td></tr></tbody></table>` },
       { h: "Three layers to keep apart (official prep course)", html: `<p>The <i>Claude Platform &amp; Solution Design</i> prep course asks you to "distinguish between the Claude entry points a user sees, the build-time interfaces an engineer codes against, and the delivery routes an enterprise procures", and to rule out the ones a governance or regulated-industry constraint forbids <b>before any other trade-off applies</b>.</p>
 <ul>
-<li><b>Entry points a user sees:</b> Claude.ai, Claude Code.</li>
-<li><b>Build-time interfaces an engineer codes against:</b> the API, an SDK, an MCP server.</li>
+<li><b>Entry points a user sees:</b> Claude.ai (consumer tiers and Claude for Work), Claude Code, and the agents that extend Claude into a specific place: Claude Cowork on the desktop, Claude in Chrome and Claude for Excel.</li>
+<li><b>Build-time interfaces an engineer codes against:</b> the direct API, the language SDKs, MCP, and the Agent SDK. They layer on one another rather than competing.</li>
 <li><b>Delivery routes an enterprise procures:</b> the Anthropic API, Amazon Bedrock, Google Cloud, Microsoft Foundry (the surfaces in the table above).</li>
 </ul>
-<p>The same course asks where each entry point fits "and what customization belongs at each layer". Apply the hard constraint first, then compare the options that are left.</p>` }
+<p>The same course asks where each entry point fits "and what customization belongs at each layer". Apply the hard constraint first, then compare the options that are left.</p>` },
+      { h: "Decision rules from the prep course", html: `<ul>
+<li><b>Which interface:</b> one request and one response, use the API or an SDK (the SDK is the default; drop to raw HTTP only for a feature the SDK doesn't expose yet). The same tools needed from several Claude clients, use MCP. Claude acting over many turns inside your own product, use the Agent SDK.</li>
+<li><b>Anthropic SDK vs Agent SDK:</b> the Anthropic SDK wraps the API and doesn't run a loop. The Agent SDK runs the same loop that powers Claude Code; you trade fine control of the loop for not writing it.</li>
+<li><b>MCP vs API tool use:</b> different layers, not alternatives. MCP is how a tool is shared and discovered across clients; tool use is how Claude calls a tool in one request. If only one client will use it, MCP adds overhead without payback.</li>
+<li><b>Delivery route:</b> the model behaves the same on every route. The route decides billing, identity, region and contract, so follow the cloud commitment the partner already has. Cloud routes can lag the first-party API on new features.</li>
+<li><b>Regulated constraints rule options out first.</b> For example, privileged legal review goes through the API or SDK behind the firm's own app and logging gateway, and a BAA covers a specific configuration, not every route.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>A hospital requires PHI processing to stay on Azure under its existing Microsoft agreements, and would like a hosted agent loop. Residency and compliance are binding, so it uses <b>Claude in Microsoft Foundry</b> (hosted on Azure, with a signed BAA and the HIPAA configuration on its subscription) and a <b>self-hosted</b> runtime (a Messages API loop or the Agent SDK) in its own Azure environment. Managed Agents isn't offered on Foundry and isn't HIPAA-eligible anyway, so the hospital accepts owning session state and the sandbox, plus possible feature differences. A hosted Anthropic runtime would break the binding constraint.</p>` },
     inExam: `Name the binding constraint, pick the surface that satisfies it, then accept the trade-offs that surface brings. Reject any option that claims all requirements are met with 'no trade-off' when they conflict.`,
@@ -486,7 +501,10 @@
       { t: "Mirroring data", d: "Copying documents into your cloud while still sending model inputs elsewhere doesn't satisfy residency." },
       { t: "ZDR assumed for every model", d: "Fable 5.x requires 30-day retention and isn't available under Legacy ZDR unless Anthropic authorizes it. A ZDR requirement can rule a model out." },
       { t: "HIPAA everywhere", d: "Anthropic's HIPAA readiness covers the Claude API, Claude Platform on AWS, Google Cloud (Anthropic managed) and Foundry with configuration. Bedrock and Google-managed Vertex follow their own compliance terms; Managed Agents and Claude Code aren't covered." },
-      { t: "Comparing cost or latency before compliance", d: "If a governance or residency rule rules out a route, its price or speed doesn't matter. Eliminate first, then weigh trade-offs." }
+      { t: "Comparing cost or latency before compliance", d: "If a governance or residency rule rules out a route, its price or speed doesn't matter. Eliminate first, then weigh trade-offs." },
+      { t: "Claude Code for non-engineering staff", d: "The course's bank case: branch staff don't run terminals. Pick the entry point after naming the user; a web app on the API fits an operational workflow." },
+      { t: "MCP by default", d: "MCP earns its cost when the same tools are reused across Claude clients. With one client, plain tool use is simpler." },
+      { t: "Compliance checks in subagents", d: "A high-consequence check belongs in deterministic server-side code or hooks, not in a model-driven subagent." }
     ],
     rules: [
       ["Inputs must stay in our cloud boundary", "That cloud's Claude surface (cloud-operated: Bedrock or Vertex AI); a self-hosted runtime, or Managed Agents for Bedrock (beta) where offered; accept feature lag and the runtime trade-offs"],
@@ -552,7 +570,7 @@
       ["Claude in Microsoft Foundry", "https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry"],
       ["Claude Models on Google Cloud", "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview"],
       ["Claude Platform on AWS", "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws"],
-      ["Anthropic Academy: Claude Platform 101 (Managed Agents module)", "https://anthropic.skilljar.com/claude-platform-101"],
+      ["Claude Academy: Claude Platform 101 (Managed Agents module)", "https://academy.claude.com/courses/claude-platform-101"],
       ["Official prep course: Claude Platform & Solution Design", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/claude-platform-solution-design"]
     ]
   }

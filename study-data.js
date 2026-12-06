@@ -20,7 +20,7 @@ window.EXAM_FACTS = {
   scoreReport: "Pass/fail with a scaled score, plus percent-correct by domain (domain percentages do not decide pass/fail)."
 };
 
-// Both weight sets come from Anthropic's official exam guide PDFs, linked on Anthropic Academy (anthropic.skilljar.com).
+// Both weight sets come from Anthropic's official exam guide PDFs, linked on Anthropic Academy (anthropic-partners.skilljar.com, the CCAR-P prep path).
 // The earlier guide (63 items) is the July 2026 v1.0 blueprint; its Nov 2026 reprint is labelled v1.1 for registration
 // and support updates only. The Dec 7, 2026 guide (also labelled v1.1) revised the objectives and weights.
 window.WEIGHT_CHANGES = {
@@ -508,7 +508,7 @@ window.EXAM_GUIDE = [
   {
     id: "versions",
     title: "15. Document control",
-    html: "<p>Read the official PDF on <a href=\"https://anthropic.skilljar.com/\" target=\"_blank\" rel=\"noopener\">Anthropic Academy</a>: <a href=\"" + window.EXAM_FACTS.guideUrl + "\" target=\"_blank\" rel=\"noopener\">CCAR-P Exam Guide v1.1, effective Dec 7, 2026</a>. Its document control lists v1.0 (July 2026, initial publication) and v1.1 (December 2026, revised objectives, descriptions and sample items). The earlier 63-item guide, still linked on the same page, also calls itself v1.1, dated November 2026 for registration and support updates. Check the effective date, not only the version number.</p>",
+    html: "<p>Read the official PDF on <a href=\"https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional\" target=\"_blank\" rel=\"noopener\">Anthropic Academy</a>: <a href=\"" + window.EXAM_FACTS.guideUrl + "\" target=\"_blank\" rel=\"noopener\">CCAR-P Exam Guide v1.1, effective Dec 7, 2026</a>. Its document control lists v1.0 (July 2026, initial publication) and v1.1 (December 2026, revised objectives, descriptions and sample items). The earlier 63-item guide, still linked on the same page, also calls itself v1.1, dated November 2026 for registration and support updates. Check the effective date, not only the version number.</p>",
     table: [["v1.0 · July 2026", "Initial publication"], ["v1.1 · December 2026", "Revised objectives, descriptions and sample items (effective Dec 7, 2026)"]]
   }
 ];
