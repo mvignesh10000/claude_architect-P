@@ -5,6 +5,7 @@
 window.EXAM_FACTS = {
   code: "CCAR-P",
   guideVersion: "Exam Guide v1.1 · effective December 7, 2026",
+  guideUrl: "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946420/Claude_Certified_Architect_-_Professional_Exam_Guide_Updated_Dec_7.pdf",
   facts: [
     { label: "Exam code", value: "CCAR-P" },
     { label: "Items", value: "70", note: "60 scored + 10 unscored (unscored items are not identified)" },
@@ -19,10 +20,11 @@ window.EXAM_FACTS = {
   scoreReport: "Pass/fail with a scaled score, plus percent-correct by domain (domain percentages do not decide pass/fail)."
 };
 
-// v1.0 weights are from the official Exam Guide v1.0 (July 2026);
-// v1.1 weights are from the official v1.1 guide.
+// Both weight sets come from Anthropic's official exam guide PDFs, linked on Anthropic Academy (anthropic.skilljar.com).
+// The earlier guide (63 items) is the July 2026 v1.0 blueprint; its Nov 2026 reprint is labelled v1.1 for registration
+// and support updates only. The Dec 7, 2026 guide (also labelled v1.1) revised the objectives and weights.
 window.WEIGHT_CHANGES = {
-  v10: { items: "63", source: "Official Exam Guide v1.0 (July 2026)" },
+  v10: { items: "63", source: "official Exam Guide v1.0 blueprint (July 2026; reissued in Nov 2026 with registration updates only)" },
   v11: { items: "70 (60 scored)", source: "Official Exam Guide v1.1 (Dec 7, 2026)" },
   rows: [
     { domain: 1, v10: 17, v11: 18 },
@@ -137,13 +139,13 @@ window.DOMAINS = [
       },
       {
         front: "Deployment surfaces: Anthropic API vs. Bedrock / Vertex AI / Foundry",
-        back: "The <b>Anthropic API</b> gets new features first. <b>Cloud surfaces</b> (Bedrock, Vertex AI / Claude Models on Google Cloud, Foundry) keep inference inside a cloud boundary where the firm already holds attestations and uses its commitments and IAM, but feature availability can differ from the first-party API, and Bedrock and Google-managed Vertex set their own model retirement dates.",
+        back: "The <b>Anthropic API</b> gets new features first. On <b>Bedrock</b> and <b>Vertex AI</b> (now \"Claude Models on Google Cloud (Google managed)\"), the cloud provider operates inference inside a boundary where the firm already holds attestations, commitments and IAM, but features follow the cloud's schedule. <b>Foundry</b> bills through Azure, with deployments hosted on Azure or on Anthropic. <b>Claude Platform on AWS</b> and <b>Claude Models on Google Cloud (Anthropic managed)</b> are billed through the cloud, but Anthropic operates them and processes the data.",
         tip: "Zero-data-retention governs how long data is kept, not where it is processed. ZDR never satisfies a residency obligation (official sample item 1)."
       },
       {
         front: "Agent runtimes: who owns the loop, state and sandbox?",
-        back: "<b>Messages API loop</b>: you own the loop, state and tools.<br><b>Agent SDK / headless Claude Code</b>: Claude Code's harness and built-in tools, hosted on your infrastructure.<br><b>Claude Managed Agents</b>: Anthropic runs the loop and a per-session sandbox container, with versioned agent configs.",
-        tip: "Per Anthropic's developer docs (Dec 2026), Managed Agents (beta) runs on the Claude API, Amazon Bedrock, Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed), but not on Microsoft Foundry or Google-managed Vertex AI. It is not ZDR-eligible (except self-hosted under Legacy ZDR) and not HIPAA-eligible. Expect 'hosted runtime plus a residency or compliance constraint' to mean a trade-off."
+        back: "<b>Messages API loop</b>: you own the loop, state and tools.<br><b>Agent SDK / headless Claude Code</b>: Claude Code's harness and built-in tools, hosted on your infrastructure.<br><b>Claude Managed Agents</b> (beta): a hosted loop with versioned agents, stateful sessions and a sandbox per session. Options include self-hosted sandboxes and fully self-hosted Managed Agents.",
+        tip: "As of Dec 5, 2026, Managed Agents runs on the Claude API, Claude Platform on AWS and Google Cloud (Anthropic managed), and since Dec 1 on Bedrock as an AWS-operated beta. It isn't on Foundry or Vertex AI, and it isn't ZDR- or HIPAA-eligible. Expect 'hosted runtime plus a residency constraint' to mean a trade-off."
       },
       {
         front: "Value-based decisions",
@@ -162,8 +164,8 @@ window.DOMAINS = [
     cards: [
       {
         front: "Model tier selection: the rule",
-        back: "Choose the <b>cheapest tier that meets every binding constraint</b>. Haiku: high-volume, latency-sensitive classification and extraction. Sonnet: a balance for everyday coding and agents. Opus: complex reasoning and long agentic work. Fable: the most capable tier. List prices as of Nov 2026 (input/output per MTok): Haiku 5.5 $0.10/$0.50 · Sonnet 5.5 $2/$10 · Opus 5.5 $4/$20 · Fable 5.2 $8/$40.",
-        tip: "The exam asks why each rejected tier fails. Name the specific constraint each one breaks."
+        back: "Choose the <b>cheapest tier that meets every binding constraint</b>. Haiku: high-volume, latency-sensitive classification, extraction and routing. Sonnet: the best mix of speed and intelligence. Opus: long-running agentic coding and knowledge work, and Anthropic's suggested starting point. Fable: demanding reasoning and long-horizon work. List prices, Dec 2026 (input/output per MTok): Haiku 5.5 $0.10/$0.50 (prompts up to 100k tokens; $0.50/$2.50 above) · Sonnet 5.5 $2/$10 · Opus 5.5 $4/$20 · Fable 5.2 $8/$40.",
+        tip: "The exam asks why each rejected tier fails. Name the specific constraint each one breaks. Retention can be one: Fable and Mythos require 30-day retention and aren't available under Legacy ZDR."
       },
       {
         front: "Diagnosing an underspecified system prompt",
@@ -172,13 +174,13 @@ window.DOMAINS = [
       },
       {
         front: "Choosing a prompting technique",
-        back: "<b>Zero-shot</b> for simple, well-specified tasks. <b>Few-shot</b> for consistent format and style. <b>Native (adaptive) thinking with effort</b> rather than 'think step by step' text on current models. <b>Structured outputs</b> (JSON schema or strict tools) when you need a guaranteed schema.",
-        tip: "Don't pay for deep reasoning on simple extraction. Match the technique to the failure you observed."
+        back: "<b>Zero-shot</b> for simple, well-specified tasks. <b>Few-shot</b> for consistent format and style. <b>Native (adaptive) thinking with effort</b> rather than 'think step by step' text on current models. <b>Structured outputs</b> (<code>output_config.format</code> or <code>strict: true</code> tools) when you need a guaranteed schema.",
+        tip: "Don't pay for deep reasoning on simple extraction. Current models reject prefill, sampling parameters and (on Opus 5.5, Sonnet 5.5 and Fable 5.2) forced tool_choice. Asking for reasoning in the visible output can trigger a reasoning_extraction refusal."
       },
       {
         front: "Prompt caching essentials",
-        back: "Caching is a <b>prefix match</b> in the order tools → system → messages, and any byte change invalidates everything after it. Max <b>4 breakpoints</b>. TTL is 5 min by default (write ≈1.25× base input) or 1 h (write ≈2×). Reads ≈0.1× base, lower on some newest models. The minimum cacheable prefix is model-dependent (≈512–4,096 tokens); shorter prefixes silently do not cache.",
-        tip: "Silent invalidators: timestamps in the system prompt, unsorted JSON, a changing tool list. Verify with <code>cache_read_input_tokens</code>."
+        back: "Caching is a <b>prefix match</b> in the order tools → system → messages, and any byte change invalidates everything after it. Use automatic caching (one top-level <code>cache_control</code>) or explicit breakpoints, at most <b>4</b>. TTL is 5 min by default (write 1.25× base input) or 1 h (write 2×). Reads cost 0.1× base, but 0.05× on Opus/Sonnet 5.5 and 0.025× on Fable 5.2. The minimum is 512 tokens on current models (up to 4,096 on older ones); shorter prompts silently don't cache. Each breakpoint looks back at most 20 blocks.",
+        tip: "Silent invalidators: timestamps in the system prompt, unsorted JSON, a changing tool list, a changed effort or thinking setting. Verify with <code>cache_read_input_tokens</code> or cache diagnostics."
       },
       {
         front: "Stable before dynamic",
@@ -192,12 +194,12 @@ window.DOMAINS = [
       },
       {
         front: "Reasoning effort",
-        back: "<code>output_config.effort</code>: low · medium · high · xhigh · max. Use low for subagents and simple routes, high or above for intelligence-sensitive or long-horizon agentic work. Effort is the first quality-for-cost lever after free wins such as caching.",
+        back: "<code>output_config.effort</code>: low · medium · high · xhigh · max. The default is high, except medium on Opus 5.5 and Haiku 5.5. Use low for subagents and simple routes, high for complex reasoning, and xhigh for agentic work running over 30 minutes. Effort is soft guidance; <code>max_tokens</code> is the hard cap on thinking plus reply.",
         tip: "Before building a multi-model cascade, try the strongest model at lower effort and measure."
       },
       {
         front: "Context lifecycle: editing vs. compaction vs. memory",
-        back: "<b>Context editing</b> clears stale tool results or thinking blocks.<br><b>Compaction</b> summarizes earlier context on the server as it nears a threshold.<br><b>Memory tool</b> persists knowledge in files you control, across sessions and context resets.",
+        back: "<b>Context editing</b> clears stale tool results or thinking blocks on the server.<br><b>Compaction</b> (beta) replaces older turns with a summary Claude writes, either on demand or automatically at a token threshold.<br><b>Memory tool</b> (client-side) persists knowledge in files under <code>/memories</code> that you store, across sessions and context resets.",
         tip: "Tool-heavy loop full of stale outputs → editing. A very long conversation that needs continuity → compaction. Knowledge needed in tomorrow's session → memory."
       }
     ]
@@ -222,7 +224,7 @@ window.DOMAINS = [
       },
       {
         front: "MCP vs. direct API/CLI vs. agent-to-agent",
-        back: "<b>MCP</b>: an open standard for exposing tools, resources and prompts to many clients. Choose it for reuse, discoverability and governance. Transports: stdio (local) and Streamable HTTP (remote).<br><b>Direct API/CLI</b>: one integration, lowest latency, no extra server.<br><b>Agent-to-agent handoff</b>: another autonomous agent owns that domain's state and decisions.",
+        back: "<b>MCP</b>: an open standard for exposing tools, resources and prompts to many clients. Choose it for reuse, discoverability and governance. Transports: stdio (local) and Streamable HTTP (remote, OAuth 2.1 with audience-bound tokens). Spec 2026-07-28 is stateless: no session handshake, and state travels as explicit handles.<br><b>Direct API/CLI</b>: one integration, lowest latency, no extra server.<br><b>Agent-to-agent handoff</b>: another autonomous agent owns that domain's state and decisions.",
         tip: "'Used by one service, latency critical' usually means a direct call. 'Many agents and teams reuse it' usually means MCP."
       },
       {
@@ -247,7 +249,7 @@ window.DOMAINS = [
       },
       {
         front: "Production reliability controls",
-        back: "<b>429 rate limit</b>: honor <code>retry-after</code>, exponential backoff with jitter, queueing.<br><b>Overload / 5xx</b>: retry, then fallback routing.<br><b>Side-effecting tools</b>: idempotency keys, so a retry returns the original result.<br><b>Async bulk work</b>: the Batch API, about 50% cheaper.",
+        back: "<b>429 rate limit</b>: honor <code>retry-after</code>, exponential backoff with jitter, queueing.<br><b>529 overloaded / 5xx</b>: retry, then fallback routing. The SDKs already retry twice by default.<br><b>Side-effecting tools</b>: idempotency keys, so a retry returns the original result.<br><b>Refusals</b> (HTTP 200, <code>stop_reason: \"refusal\"</code>): discard partial output; use fallback to another model.<br><b>Async bulk work</b>: the Batch API, 50% cheaper.",
         tip: "Retries plus side effects without idempotency means duplicates (official sample item 2). Longer timeouts only make the race rarer."
       },
       {
@@ -338,7 +340,7 @@ window.DOMAINS = [
       {
         front: "Compliance obligation → control",
         back: "<b>Residency</b>: deployment surface and region. <b>Retention</b>: ZDR or retention configuration. <b>PII</b>: detect and redact before the model and the logs. <b>Auditability</b>: immutable logs of prompts, tool calls and approvals. <b>Multi-tenant</b>: per-tenant isolation of indexes, credentials and caches.",
-        tip: "Retention is not residency. GDPR erasure must reach logs, caches and vector stores. HIPAA needs a BAA-covered path for PHI."
+        tip: "Retention is not residency. GDPR erasure must reach logs, caches and vector stores. HIPAA needs a BAA-covered path for PHI, and HIPAA readiness doesn't cover Claude Code or Managed Agents. Batch, Files, Skills, the MCP connector and Managed Agents aren't ZDR-eligible."
       },
       {
         front: "Bias: find the source",
@@ -387,17 +389,17 @@ window.DOMAINS = [
     cards: [
       {
         front: "Claude Code permission modes",
-        back: "<b>default</b>: prompts for anything not pre-approved.<br><b>acceptEdits</b>: auto-approves file edits and common filesystem commands.<br><b>plan</b>: read-only analysis, no changes.<br><b>auto</b>: a classifier checks each action in the background and blocks risky ones.<br><b>dontAsk</b>: anything not pre-approved is denied, never prompted.<br><b>bypassPermissions</b>: everything runs; for isolated containers or VMs only.",
-        tip: "Unattended CI usually means dontAsk with an explicit allowlist, or a sandbox. bypassPermissions on a runner with network access and secrets is the wrong answer. Admins can disable bypass mode in managed settings."
+        back: "<b>default</b> (\"Manual\"): prompts for anything not pre-approved.<br><b>acceptEdits</b>: auto-approves file edits and common filesystem commands.<br><b>plan</b>: analysis only; edits wait until you approve the plan.<br><b>auto</b>: a classifier checks each action in the background and blocks risky ones. It's the default starting mode for interactive sessions from v2.1.283.<br><b>dontAsk</b>: anything not pre-approved is denied, never prompted.<br><b>bypassPermissions</b>: everything runs; for isolated containers or VMs only.",
+        tip: "Unattended CI usually means dontAsk with an explicit allowlist, or a sandbox. bypassPermissions on a runner with network access and secrets is the wrong answer. Deny rules apply in every mode, and admins can disable bypass and auto mode in managed settings."
       },
       {
         front: "Plugins, marketplaces & managed settings",
-        back: "A <b>plugin</b> bundles skills, subagents, hooks and MCP servers into one installable unit. A <b>marketplace</b> (<code>.claude-plugin/marketplace.json</code>) is a catalog of plugins. <b>Managed settings</b> let an organization allowlist or block marketplaces, force-install plugins and enforce permission policy.",
+        back: "A <b>plugin</b> bundles skills, subagents, hooks and MCP servers into one installable unit. A <b>marketplace</b> (<code>.claude-plugin/marketplace.json</code>) is a catalog of plugins. <b>Managed settings</b> let an organization allowlist or block marketplaces (<code>strictKnownMarketplaces</code>, <code>blockedMarketplaces</code>), force-enable plugins (<code>extraKnownMarketplaces</code> + <code>enabledPlugins</code>), and enforce permission and MCP policy (<code>allowManagedPermissionRulesOnly</code>, <code>allowedMcpServers</code>).",
         tip: "Enforce safety centrally (deny rules, allowed MCP servers, bypass disabled). Leave convenience to teams (skills, commands)."
       },
       {
         front: "Hooks vs. CLAUDE.md",
-        back: "<b>Hooks</b> are commands run at lifecycle events (e.g. PreToolUse, PostToolUse). They are deterministic: block a dangerous command, run the formatter or tests after an edit. <b>CLAUDE.md</b> holds project instructions the model reads; it is advisory.",
+        back: "<b>Hooks</b> are handlers (command, http, mcp_tool, prompt or agent) run at lifecycle events (e.g. PreToolUse, PostToolUse, Stop). They are deterministic: block a dangerous command, run the formatter or tests after an edit. <b>CLAUDE.md</b> holds project instructions the model reads; it is advisory.",
         tip: "'Must always happen' means a hook. 'Should know about' means CLAUDE.md."
       },
       {
@@ -481,7 +483,7 @@ window.EXAM_GUIDE = [
   {
     id: "policies",
     title: "10. Exam policies",
-    html: "<ul><li><b>Identification:</b> bring valid, unexpired, government-issued photo ID whose name exactly matches your registration. Correct your name in your Partner Academy exam profile before scheduling. OnVUE updates sync in near real time; test-center updates sync once a day, so update at least 24 hours ahead. You can change your name yourself once; it locks when you confirm your profile, and later changes go through certifications-support@anthropic.com.</li><li><b>Accommodations:</b> reasonable accommodations are available for documented disabilities or needs. Request them through Pearson and get them approved <i>before</i> you schedule.</li><li><b>Retakes:</b> waits grow with each failed attempt: 14 days after the 1st, 30 after the 2nd, 90 after the 3rd. Maximum 4 attempts per exam in a rolling 12 months. Limits are per exam. The fee applies to every attempt.</li><li><b>No-show or late arrival:</b> missing the exam or arriving after the late-arrival window forfeits the fee, and you must re-register.</li></ul>"
+    html: "<ul><li><b>Identification:</b> bring valid, unexpired, government-issued photo ID whose name exactly matches your registration. Correct your name in your Partner Academy exam profile before scheduling. OnVUE updates sync in near real time; test-center updates sync once a day, so update at least 24 hours ahead. You can change your name yourself once; it locks when you confirm your profile, and later changes go through certifications-support@anthropic.com.</li><li><b>Accommodations:</b> reasonable accommodations are available for documented disabilities or needs. Request them through Pearson (pearsonvue.com/us/en/test-takers/accommodations) and get them approved <i>before</i> you schedule.</li><li><b>Retakes:</b> waits grow with each failed attempt: 14 days after the 1st, 30 after the 2nd, 90 after the 3rd. Maximum 4 attempts per exam in a rolling 12 months. Limits are per exam. The fee applies to every attempt.</li><li><b>No-show or late arrival:</b> missing the exam or arriving after the late-arrival window forfeits the fee, and you must re-register.</li></ul>"
   },
   {
     id: "conduct",
@@ -506,6 +508,7 @@ window.EXAM_GUIDE = [
   {
     id: "versions",
     title: "15. Document control",
+    html: "<p>Read the official PDF on <a href=\"https://anthropic.skilljar.com/\" target=\"_blank\" rel=\"noopener\">Anthropic Academy</a>: <a href=\"" + window.EXAM_FACTS.guideUrl + "\" target=\"_blank\" rel=\"noopener\">CCAR-P Exam Guide v1.1, effective Dec 7, 2026</a>. Its document control lists v1.0 (July 2026, initial publication) and v1.1 (December 2026, revised objectives, descriptions and sample items). The earlier 63-item guide, still linked on the same page, also calls itself v1.1, dated November 2026 for registration and support updates. Check the effective date, not only the version number.</p>",
     table: [["v1.0 · July 2026", "Initial publication"], ["v1.1 · December 2026", "Revised objectives, descriptions and sample items (effective Dec 7, 2026)"]]
   }
 ];

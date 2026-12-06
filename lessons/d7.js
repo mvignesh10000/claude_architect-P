@@ -10,8 +10,9 @@
       { h: "The building blocks (Claude Code docs)", html: `<table><thead><tr><th>Piece</th><th>What it is</th></tr></thead><tbody>
         <tr><td>Plugin</td><td>A directory with a manifest (<code>.claude-plugin/plugin.json</code>) bundling skills, agents (subagents), hooks, MCP servers and other components, installed as one unit</td></tr>
         <tr><td>Marketplace</td><td>A catalog (<code>.claude-plugin/marketplace.json</code>) listing plugins and where to fetch them; tiers are official, community and third-party (including your organization's own)</td></tr>
-        <tr><td>Managed settings</td><td>Organization-controlled settings at the top of the precedence order. They can allowlist or block marketplaces, force-install plugins, enforce permission rules, and disable bypassPermissions mode</td></tr>
+        <tr><td>Managed settings</td><td>Organization-controlled settings at the top of the precedence order, so no user, project, local or <code>--settings</code> value overrides them (apart from a few documented exceptions). Delivered as a <code>managed-settings.json</code> file on each machine, through MDM, or as server-managed settings from the Claude admin console</td></tr>
         <tr><td>Install scopes</td><td>User (all your projects), project (committed <code>.claude/settings.json</code>), local (you, in this repo)</td></tr></tbody></table>` },
+      { h: "Managed-settings keys to recognize", html: `<ul><li><code>extraKnownMarketplaces</code> + <code>enabledPlugins</code> (<code>"name@marketplace": true</code>): register a marketplace on every machine and force-enable a plugin. Setting a plugin to <code>false</code> blocks it at every scope.</li><li><code>strictKnownMarketplaces</code> / <code>blockedMarketplaces</code>: allowlist or block marketplaces.</li><li><code>allowedMcpServers</code> / <code>deniedMcpServers</code> / <code>allowManagedMcpServersOnly</code>: control which MCP servers can run.</li><li><code>permissions.deny</code> plus <code>allowManagedPermissionRulesOnly</code>: org deny rules that users and projects can't loosen. <code>permissions.disableBypassPermissionsMode</code> and <code>disableAutoMode</code> turn those modes off.</li><li><code>allowManagedHooksOnly</code>: only managed hooks run.</li></ul><p class="small">Check what applies on a machine with <code>/status</code>: the "Setting sources" line shows the managed source.</p>` },
       { h: "Central vs. team", html: `<table><thead><tr><th>Enforce centrally (managed)</th><th>Leave to teams</th></tr></thead><tbody>
         <tr><td>Deny rules for dangerous commands or paths; allowed MCP servers and marketplaces; disabling bypass mode; mandatory safety hooks; force-installed baseline plugin</td><td>Extra skills and slash commands; project CLAUDE.md content; optional plugins from approved marketplaces</td></tr></tbody></table>` },
       { h: "Unattended runs", html: `<p>For CI or scheduled runs, safety must not depend on a person watching: enforce deny rules and hooks centrally, pre-decide permissions (allow or deny lists), and scope credentials to the job.</p>` },
@@ -49,7 +50,16 @@
         ["Draft a managed-settings policy for what must be central.", "Separate central from team controls.", "A deny-rule and allowlist draft."]
       ]
     },
-    sources: [["Plugins overview (Claude Code)", "https://code.claude.com/docs/en/plugins"], ["Settings (Claude Code)", "https://code.claude.com/docs/en/settings"], ["Skills (Claude Code)", "https://code.claude.com/docs/en/skills"]]
+    sources: [
+      ["Plugins overview", "https://code.claude.com/docs/en/plugins/overview"],
+      ["Create and distribute a plugin marketplace", "https://code.claude.com/docs/en/plugins/create-marketplace"],
+      ["Plugins for your organization", "https://code.claude.com/docs/en/plugins/org"],
+      ["Deploy managed settings", "https://code.claude.com/docs/en/managed-settings"],
+      ["Managed MCP configuration", "https://code.claude.com/docs/en/managed-mcp"],
+      ["Settings (Claude Code)", "https://code.claude.com/docs/en/settings"],
+      ["Skills (Claude Code)", "https://code.claude.com/docs/en/skills"],
+      ["Plugin security and trust", "https://code.claude.com/docs/en/plugins/security"]
+    ]
   },
   {
     id: "7.2",
@@ -59,15 +69,16 @@
     intro: `This lesson is about configuration: choosing the <b>permission mode</b>, <b>hooks</b>, <b>subagents</b> and <b>headless setup</b> that let a team automate safely. Read the guardrail in the stem ('no unapproved commands', 'no prompts in CI', 'read-only review') and match it.`,
     know: [
       { h: "Permission modes (Claude Code docs)", html: `<table><thead><tr><th>Mode</th><th>What runs without asking</th><th>Best for</th></tr></thead><tbody>
-        <tr><td><code>default</code></td><td>Reads in working directories and actions that need no approval; everything else prompts</td><td>Sensitive work, unfamiliar code</td></tr>
+        <tr><td><code>default</code> (shown as "Manual"; <code>manual</code> is accepted as an alias)</td><td>Reads in working directories and actions that need no approval; everything else prompts</td><td>Sensitive work, unfamiliar code</td></tr>
         <tr><td><code>acceptEdits</code></td><td>Reads, file edits, common filesystem commands</td><td>Iterating on code you're watching</td></tr>
-        <tr><td><code>plan</code></td><td>Reads (analysis and planning, no changes)</td><td>Exploring and planning before changes</td></tr>
-        <tr><td><code>auto</code></td><td>Everything, with a background classifier that blocks risky actions; pauses after repeated blocks</td><td>Long tasks with fewer prompts</td></tr>
+        <tr><td><code>plan</code></td><td>Reads (plus classifier-approved commands where auto mode is available); edits are blocked until you approve the plan</td><td>Exploring and planning before changes</td></tr>
+        <tr><td><code>auto</code></td><td>Everything, with a background classifier that reviews each action and blocks risky ones; falls back to prompting after 3 blocks in a row or 20 in total</td><td>Long tasks with fewer prompts</td></tr>
         <tr><td><code>dontAsk</code></td><td>Reads plus pre-approved tools; <b>anything that would prompt is denied</b></td><td>Unattended runs with an explicit allowlist</td></tr>
-        <tr><td><code>bypassPermissions</code></td><td>Everything (deny rules still apply)</td><td><b>Isolated containers or VMs only</b>; no protection against prompt injection; admins can disable it</td></tr></tbody></table>` },
-      { h: "Hooks", html: `<p>Commands that run at lifecycle events such as <code>PreToolUse</code> (can block a tool call), <code>PostToolUse</code> (e.g. run a formatter or tests after edits), <code>UserPromptSubmit</code>, <code>SessionStart</code> and <code>Stop</code>. Hooks are <b>deterministic</b>; CLAUDE.md is advisory.</p>` },
-      { h: "Subagents", html: `<p>Markdown definitions with frontmatter (name, description, tools, model) under <code>.claude/agents/</code>. Each runs in its own context with restricted tools: a read-only reviewer, a test-runner, a researcher.</p>` },
-      { h: "Headless / CI and the Agent SDK", html: `<ul><li><code>claude -p "…"</code> runs non-interactively; combine it with <code>--permission-mode</code>, allowed and disallowed tools, and structured output (<code>--output-format json</code>).</li><li>The Agent SDK gives you the same harness in code, with the same permission, hook and subagent concepts.</li><li>In CI: pre-decide everything (dontAsk + allowlist), scope tokens, and never run bypass mode on a networked runner that holds secrets.</li></ul>` }
+        <tr><td><code>bypassPermissions</code></td><td>Everything (deny rules still apply)</td><td><b>Isolated containers or VMs only</b>; no protection against prompt injection; admins can disable it</td></tr></tbody></table>
+        <ul class="small"><li><b>Starting mode:</b> from Claude Code v2.1.283, interactive terminal and VS Code sessions start in <code>auto</code> by default. <code>claude -p</code> and the Agent SDK start in <code>default</code>. Organizations can turn auto mode off.</li><li><b>Deny rules block in every mode</b>, including <code>bypassPermissions</code>. A <code>defaultMode</code> of <code>auto</code> or <code>bypassPermissions</code> in a repository's <code>.claude/settings.json</code> is ignored, so a cloned repo can't switch off your prompts.</li><li>A few things are never auto-approved in any mode, such as explicit <code>ask</code> rules and recognized critical-path <code>rm</code> commands.</li></ul>` },
+      { h: "Hooks", html: `<p>Handlers that run at lifecycle events such as <code>PreToolUse</code> (can block or allow a tool call), <code>PermissionRequest</code>, <code>PostToolUse</code> and <code>PostToolUseFailure</code> (e.g. run a formatter or tests after edits), <code>UserPromptSubmit</code>, <code>SessionStart</code>/<code>SessionEnd</code>, <code>SubagentStart</code>/<code>SubagentStop</code>, <code>PreCompact</code> and <code>Stop</code>. A handler's type is <code>command</code>, <code>http</code>, <code>mcp_tool</code>, <code>prompt</code> or <code>agent</code>. Hooks are <b>deterministic</b>; CLAUDE.md is advisory. Managed settings can restrict hooks to managed ones (<code>allowManagedHooksOnly</code>).</p>` },
+      { h: "Subagents", html: `<p>Markdown definitions with frontmatter under <code>.claude/agents/</code> (project) or <code>~/.claude/agents/</code> (user), or shipped in a plugin. <code>name</code> and <code>description</code> (when to delegate) are required. Optional fields include <code>tools</code>/<code>disallowedTools</code>, <code>model</code>, <code>permissionMode</code>, <code>maxTurns</code>, <code>effort</code>, <code>skills</code>, <code>mcpServers</code>, <code>hooks</code>, <code>memory</code> and <code>isolation: worktree</code>. Each runs in its own context with restricted tools: a read-only reviewer, a test-runner, a researcher.</p>` },
+      { h: "Headless / CI and the Agent SDK", html: `<ul><li><code>claude -p "…"</code> runs non-interactively; combine it with <code>--permission-mode</code>, <code>--allowedTools</code>/<code>--disallowedTools</code>, structured output (<code>--output-format json</code>, plus <code>--json-schema</code> to enforce a schema), and a spend cap (<code>--max-budget-usd</code>). Anthropic's documented CI setup is <code>--permission-mode dontAsk --allowedTools "Bash(npm test)" "Read"</code>.</li><li>The Agent SDK gives you the same harness in code, with the same permission, hook and subagent concepts.</li><li>In CI: pre-decide everything (dontAsk + allowlist), scope tokens, and never run bypass mode on a networked runner that holds secrets.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>Goal: nightly dependency-update PRs. Configuration: headless with <code>dontAsk</code>; allow rules for the package manager, tests and file edits; deny rules for network commands other than the registry, and for <code>git push --force</code>; a PostToolUse hook runs tests after edits; a read-only reviewer subagent summarizes risk; a token scoped to creating PRs only.</p>` },
     inExam: `'No interactive prompts' plus 'only pre-approved commands' → <b>dontAsk</b> with allow rules. 'Explore without changing anything' → <b>plan</b>. 'Must always happen' → a <b>hook</b>. bypassPermissions only in an isolated sandbox.`,
@@ -105,7 +116,17 @@
         ["Run claude -p in dontAsk mode with JSON output.", "Headless operation.", "No prompts; disallowed actions denied."]
       ]
     },
-    sources: [["Permission modes", "https://code.claude.com/docs/en/permission-modes"], ["Hooks guide", "https://code.claude.com/docs/en/hooks-guide"], ["Subagents", "https://code.claude.com/docs/en/sub-agents"], ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"]]
+    sources: [
+      ["Permission modes", "https://code.claude.com/docs/en/permission-modes"],
+      ["Configure permissions", "https://code.claude.com/docs/en/permissions"],
+      ["Hooks reference", "https://code.claude.com/docs/en/hooks"],
+      ["Hooks guide", "https://code.claude.com/docs/en/hooks-guide"],
+      ["Subagents", "https://code.claude.com/docs/en/sub-agents"],
+      ["Run Claude Code programmatically (headless)", "https://code.claude.com/docs/en/headless"],
+      ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"],
+      ["Claude Code GitHub Actions", "https://code.claude.com/docs/en/github-actions"],
+      ["Anthropic Academy: Claude Code in Action", "https://anthropic.skilljar.com/claude-code-in-action"]
+    ]
   },
   {
     id: "7.3",
@@ -148,6 +169,11 @@
         ["Set a PR size guideline and CI gates.", "Make review meaningful.", "A policy note."]
       ]
     },
-    sources: [["Claude Code settings", "https://code.claude.com/docs/en/settings"]]
+    sources: [
+      ["Claude Code security", "https://code.claude.com/docs/en/security"],
+      ["Code Review (Claude Code)", "https://code.claude.com/docs/en/code-review"],
+      ["Claude Code GitHub Actions", "https://code.claude.com/docs/en/github-actions"],
+      ["Settings (Claude Code)", "https://code.claude.com/docs/en/settings"]
+    ]
   }
 );

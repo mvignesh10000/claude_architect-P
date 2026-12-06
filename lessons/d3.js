@@ -48,7 +48,13 @@
         ["Apply remove, scope down or replace to each.", "These are the moves the objective names.", "A smaller, scoped configuration."]
       ]
     },
-    sources: [["Tool use overview", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"], ["Managed Agents permission policies", "https://platform.claude.com/docs/en/managed-agents/permission-policies"]]
+    sources: [
+      ["Tool use overview", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"],
+      ["Define tools", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"],
+      ["Writing effective tools for AI agents (Anthropic)", "https://www.anthropic.com/research/writing-tools-for-agents"],
+      ["Managed Agents tools", "https://platform.claude.com/docs/en/managed-agents/tools"],
+      ["Configure permissions (Claude Code)", "https://code.claude.com/docs/en/permissions"]
+    ]
   },
   {
     id: "3.2",
@@ -62,7 +68,8 @@
         <tr><td>Secrets in agent sandbox environment variables</td><td>Inject them at egress (e.g. vault-style credential substitution) or keep credentials host-side in custom tools</td></tr>
         <tr><td>Long-lived static keys</td><td>Short-lived, scoped tokens; rotation; workload identity federation</td></tr>
         <tr><td>Secrets in logs or traces</td><td>Redact them before logging; restrict log access</td></tr></tbody></table>` },
-      { h: "Privilege escalation → mitigations", html: `<ul><li><b>Shared service account</b> acting for every user (confused deputy) → per-user delegated auth (OAuth on behalf of the user) so actions carry the user's own permissions.</li><li><b>Admin-scoped tokens</b> for read tasks → the minimum scopes.</li><li><b>Cross-tenant access</b> in multi-tenant SaaS → tenant-bound credentials and data filters enforced server-side.</li><li><b>MCP servers</b>: the MCP authorization spec uses OAuth for remote servers; don't pass user tokens through to unrelated upstream services.</li></ul>` }
+      { h: "Privilege escalation → mitigations", html: `<ul><li><b>Shared service account</b> acting for every user (confused deputy) → per-user delegated auth (OAuth on behalf of the user) so actions carry the user's own permissions.</li><li><b>Admin-scoped tokens</b> for read tasks → the minimum scopes.</li><li><b>Cross-tenant access</b> in multi-tenant SaaS → tenant-bound credentials and data filters enforced server-side.</li><li><b>MCP servers</b>: the MCP authorization spec (2026-07-28) makes a protected remote server an OAuth 2.1 resource server. It discovers its authorization server through Protected Resource Metadata, must accept only tokens issued for itself (audience-bound), and must not pass a client's token through to upstream APIs. It uses its own token for those. Stdio servers take credentials from the environment instead.</li></ul>` },
+      { h: "Anthropic platform controls worth knowing", html: `<ul><li><b>Workload Identity Federation</b>: workloads exchange an OIDC token from your identity provider (AWS, Google Cloud, Azure, GitHub Actions, Kubernetes, Okta and others) for a short-lived Claude API token tied to a service account. No static <code>sk-ant-</code> key to store or rotate.</li><li><b>IP allowlisting</b> (beta): the organization accepts covered requests only from listed ranges, so a leaked key is much harder to use.</li><li><b>Workspaces</b>: separate keys, limits and caches per team or environment.</li><li><b>Managed Agents vaults</b>: register each end user's third-party credentials once and reference the vault per session. MCP credentials stay out of the agent definition, and you can tell which user an agent acted for.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>An IT-helpdesk agent resets passwords with a domain-admin service account, and any employee can chat with it. Escalation: an employee can get someone else's password reset. Mitigations: act with the requester's identity, require step-up verification for resets, scope the tool to the requester's own account, and keep the admin secret out of context.</p>` },
     inExam: `Ask two questions: can the model see or leak a secret, and can the agent do more than the user could? The right answer fixes both at the tool or identity layer, not in the prompt.`,
@@ -79,7 +86,8 @@
     terms: [
       ["Confused deputy", "A privileged component tricked into misusing its authority on behalf of a less-privileged party."],
       ["Delegated authorization", "Acting with a token issued for the specific user (e.g. OAuth), limited to that user's permissions."],
-      ["Workload identity federation", "Exchanging a workload's identity token for short-lived API credentials instead of storing static keys."]
+      ["Workload identity federation", "Exchanging a workload's identity token for short-lived API credentials instead of storing static keys."],
+      ["Token passthrough", "Forwarding a token issued for one service to another. The MCP spec forbids it: a server must accept only tokens issued for itself."]
     ],
     check: {
       q: "A Claude agent in CI publishes release notes using a GitHub personal access token with org-admin scope, stored as a plain environment variable the agent's bash tool can read. Which mitigation set fixes both risks?",
@@ -96,7 +104,14 @@
         ["Write one mitigation per risk.", "The objective asks for a mitigation for each risk.", "Every risk has a mitigation at the tool or identity layer."]
       ]
     },
-    sources: [["Managed Agents vaults", "https://platform.claude.com/docs/en/managed-agents/vaults"], ["Authentication (Claude API)", "https://platform.claude.com/docs/en/manage-claude/authentication"], ["MCP specification", "https://modelcontextprotocol.io"]]
+    sources: [
+      ["Authentication (Claude API)", "https://platform.claude.com/docs/en/manage-claude/authentication"],
+      ["Workload Identity Federation", "https://platform.claude.com/docs/en/manage-claude/workload-identity-federation"],
+      ["IP allowlisting", "https://platform.claude.com/docs/en/manage-claude/ip-allowlist"],
+      ["Managed Agents vaults", "https://platform.claude.com/docs/en/managed-agents/vaults"],
+      ["MCP specification 2026-07-28: Authorization", "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"],
+      ["MCP security best practices", "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"]
+    ]
   },
   {
     id: "3.3",
@@ -147,7 +162,13 @@
         ["Choose the lever that relieves the binding constraint with the smallest Δ on the other.", "This is the exam's selection rule.", "A chosen change, with a reason."]
       ]
     },
-    sources: [["Reduce latency", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency"], ["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"]]
+    sources: [
+      ["Reduce latency", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency"],
+      ["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"],
+      ["Contextual retrieval (Anthropic)", "https://www.anthropic.com/research/contextual-retrieval"],
+      ["Fast mode", "https://platform.claude.com/docs/en/build-with-claude/fast-mode"],
+      ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"]
+    ]
   },
   {
     id: "3.4",
@@ -161,7 +182,8 @@
         <tr><td>Model calls</td><td>stop_reason distribution (refusal, max_tokens), token usage, cache hit rate</td><td>Truncation, refusals, cost anomalies</td></tr>
         <tr><td>Tools and subagents</td><td>Per-tool error rate, empty-result rate, latency, call counts, loop depth</td><td>Silent tool failures, runaway loops</td></tr>
         <tr><td>Semantic quality</td><td>Sampled LLM-graded checks on production, groundedness, citation counts, user feedback</td><td>Quality drift, hallucination, missing content</td></tr></tbody></table>` },
-      { h: "Tracing", html: `<p>Correlate every model call, tool call and subagent under one trace ID per task. OpenTelemetry-style spans let you trace a bad output back through the steps that produced it. Anthropic's SDKs and Managed Agents support OpenTelemetry tracing.</p>` },
+      { h: "Tracing", html: `<p>Correlate every model call, tool call and subagent under one trace ID per task. OpenTelemetry-style spans let you trace a bad output back through the steps that produced it. Since October 2026 the Claude API and SDKs can export OpenTelemetry traces (beta) of Messages API requests, tool uses and Managed Agents sessions, using the GenAI semantic conventions. MCP 2026-07-28 also defines how trace context (<code>traceparent</code>) travels in request metadata.</p>` },
+      { h: "Model-call signals to watch", html: `<ul><li><b><code>stop_reason</code></b>: <code>end_turn</code>, <code>tool_use</code>, <code>max_tokens</code> (truncation) and <code>refusal</code>. A refusal comes back as a normal HTTP 200 whose <code>stop_details.category</code> names the policy area, for example <code>cyber</code>, <code>bio</code> or <code>reasoning_extraction</code>, so a refusal spike is invisible to status-code monitoring.</li><li><b>Cache health</b>: the share of <code>cache_read_input_tokens</code>, plus cache diagnostics to find the field that changed.</li><li><b>Errors by type</b>: 429 (rate limit, or a spend cap with no <code>retry-after</code>), 529 overloaded, 5xx, and a 404 from a retired model.</li></ul>` },
       { h: "Alerting on change", html: `<p>Alert on shifts from baseline (empty results jump from 2% to 40%, average citations fall, refusals spike), not only on absolute errors.</p>` }
     ],
     example: { title: "Worked example", html: `<p>A summarizer's outputs got truncated for a week after a prompt change made responses longer: <code>stop_reason: "max_tokens"</code> rose from 0.5% to 30%. Dashboards tracked only latency and errors. The missing signal was stop_reason distribution with an alert on change.</p>` },
@@ -196,7 +218,14 @@
         ["Define an alert on change from baseline for each.", "Detection needs thresholds.", "Three alert rules."]
       ]
     },
-    sources: [["OpenTelemetry (Claude)", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"], ["Managed Agents observability", "https://platform.claude.com/docs/en/managed-agents/observability"]]
+    sources: [
+      ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"],
+      ["Managed Agents session observability", "https://platform.claude.com/docs/en/managed-agents/session-observability"],
+      ["Handling stop reasons", "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"],
+      ["Errors", "https://platform.claude.com/docs/en/api/errors"],
+      ["Cache diagnostics", "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"],
+      ["Monitoring Claude Code usage", "https://code.claude.com/docs/en/monitoring-usage"]
+    ]
   },
   {
     id: "3.5",
@@ -247,7 +276,13 @@
         ["If you chose RAG: specify chunking, contextual headers, hybrid search, rerank k, filters and fallback.", "The objective asks for this configuration.", "A full retrieval config."]
       ]
     },
-    sources: [["Introducing Contextual Retrieval (Anthropic)", "https://www.anthropic.com/news/contextual-retrieval"], ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"]]
+    sources: [
+      ["Contextual retrieval (Anthropic)", "https://www.anthropic.com/research/contextual-retrieval"],
+      ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"],
+      ["Search results", "https://platform.claude.com/docs/en/build-with-claude/search-results"],
+      ["Embeddings", "https://platform.claude.com/docs/en/build-with-claude/embeddings"],
+      ["Anthropic Academy: Building with the Claude API (RAG module)", "https://anthropic.skilljar.com/claude-with-the-anthropic-api"]
+    ]
   },
   {
     id: "3.6",
@@ -260,7 +295,8 @@
         <tr><td><b>MCP server</b></td><td>The open Model Context Protocol: servers expose tools, resources and prompts to any MCP client (Claude Code, Claude apps, the Agent SDK, Managed Agents, the API's MCP connector). Transports: stdio (local) and Streamable HTTP (remote, with OAuth-based authorization).</td><td>Reuse across many clients or teams, discoverability, central governance (auth, audit, versioning)</td></tr>
         <tr><td><b>Direct API / CLI tool</b></td><td>A custom tool in your agent that calls an API or runs a CLI directly</td><td>A single consumer, the lowest latency, a co-located capability, minimal moving parts</td></tr>
         <tr><td><b>Agent-to-agent handoff</b></td><td>Delegating a goal to another autonomous agent that owns its own reasoning, state and tools</td><td>Another team's agent owns a domain's state and decisions, so you delegate an outcome rather than call a function</td></tr></tbody></table>` },
-      { h: "Constraint cues", html: `<ul><li>'<b>&lt;50 ms</b>', 'same container', 'only this agent' → direct.</li><li>'<b>nine teams</b>', 'Claude Code users too', 'central auth and audit' → MCP.</li><li>'<b>owns its own workflow and state</b>', 'separate team's agent', 'long-running negotiation' → agent-to-agent.</li><li>Security: remote MCP servers need authentication, vetting and version pinning, because their responses are untrusted input.</li></ul>` }
+      { h: "Constraint cues", html: `<ul><li>'<b>&lt;50 ms</b>', 'same container', 'only this agent' → direct.</li><li>'<b>nine teams</b>', 'Claude Code users too', 'central auth and audit' → MCP.</li><li>'<b>owns its own workflow and state</b>', 'separate team's agent', 'long-running negotiation' → agent-to-agent.</li><li>Security: remote MCP servers need authentication, vetting and version pinning, because their responses are untrusted input.</li></ul>` },
+      { h: "MCP details that affect the choice (spec 2026-07-28)", html: `<ul><li><b>Primitives:</b> servers offer tools (model-invoked actions), resources (data the application reads) and prompts (user-chosen templates). Clients can offer roots, sampling and elicitation.</li><li><b>Transports:</b> stdio (newline-delimited messages to a subprocess the client launches) and Streamable HTTP (each message is a POST to one endpoint).</li><li><b>Statefulness:</b> the 2026-07-28 revision made the protocol stateless. It removed the <code>initialize</code> handshake and the <code>Mcp-Session-Id</code> header, so each request carries its protocol version and capabilities. A server that needs state across calls hands out explicit handles that the client passes back as tool arguments. That makes remote servers easier to scale, but the state lives in your tools and backends, not in a protocol session.</li><li><b>Where Claude connects:</b> Claude Code, the Agent SDK, Managed Agents (credentials from vaults) and the Messages API's MCP connector (<code>mcp_servers</code>, remote servers only). The MCP connector isn't ZDR-eligible.</li><li><b>Agent-to-agent inside Anthropic's products:</b> Managed Agents can delegate to subagents or run dynamic workflows of many agents, and Claude Code has subagents and agent teams.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>A travel company: (1) a fare-calculation library used only by the booking agent, latency-critical → direct; (2) the loyalty-points service used by six agents and internal Claude Code users with central audit → remote MCP server; (3) a partner airline's rebooking agent that manages its own inventory and state → agent-to-agent handoff.</p>` },
     inExam: `Count the consumers and check the latency budget. One consumer with a tight budget → direct. Many consumers needing governance → MCP. Another agent owns the domain's state → handoff.`,
@@ -294,7 +330,16 @@
         ["Assign direct, MCP or handoff.", "This applies the rules.", "One mechanism per capability, with a reason."]
       ]
     },
-    sources: [["Model Context Protocol", "https://modelcontextprotocol.io"], ["MCP in Claude Code", "https://code.claude.com/docs/en/mcp"], ["Managed Agents MCP connector", "https://platform.claude.com/docs/en/managed-agents/mcp-connector"]]
+    sources: [
+      ["What is MCP?", "https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro"],
+      ["MCP specification 2026-07-28: key changes", "https://modelcontextprotocol.io/specification/2026-07-28/changelog"],
+      ["MCP specification: transports", "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports"],
+      ["MCP in Claude Code", "https://code.claude.com/docs/en/mcp"],
+      ["MCP connector (Messages API)", "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector"],
+      ["Managed Agents MCP connector", "https://platform.claude.com/docs/en/managed-agents/mcp-connector"],
+      ["Managed Agents multiagent orchestration", "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration"],
+      ["Anthropic Academy: Model Context Protocol: Advanced Topics", "https://anthropic.skilljar.com/model-context-protocol-advanced-topics"]
+    ]
   },
   {
     id: "3.7",
@@ -308,7 +353,7 @@
         <tr><td>Tokens per call</td><td>High (everything, every time; caching helps)</td><td>Low (only what's needed)</td></tr>
         <tr><td>Selection accuracy</td><td>Drops as catalogs grow</td><td>Stays high with a small working set</td></tr>
         <tr><td>Best for</td><td>Small context, all of it needed, tight latency</td><td>Large catalogs or corpora, sparse use, latency tolerance</td></tr></tbody></table>` },
-      { h: "Progressive-discovery mechanisms", html: `<ul><li><b>Tool search</b>: mark tools <code>defer_loading</code>; Claude searches and loads the schemas it needs. Loaded schemas are appended, so the cached prefix survives. At least one tool must stay non-deferred.</li><li><b>Agent Skills</b>: names and descriptions in context, full instructions loaded when relevant.</li><li><b>File and resource navigation</b>: an index file or directory listing first, then reading specific files.</li><li><b>MCP tool search</b> in Claude Code for large MCP tool sets.</li></ul>` }
+      { h: "Progressive-discovery mechanisms", html: `<ul><li><b>Tool search</b> (server tool: regex or BM25 variant): send every definition but mark most <code>defer_loading: true</code>. Claude searches the catalog, and the API returns up to 5 matches as <code>tool_reference</code> blocks, which it expands into full definitions inline. Deferred tools stay out of the system-prompt prefix, so the cached prefix survives. At least one tool must stay non-deferred, and a deferred tool can't carry <code>cache_control</code>. Anthropic's docs say tool-selection accuracy degrades past 30–50 loaded tools, and that tool search typically cuts definition tokens by over 85%. Use consistent name prefixes (<code>github_</code>, <code>slack_</code>) so one search finds a group.</li><li><b>Agent Skills</b>: names and descriptions in context, full instructions loaded when relevant.</li><li><b>File and resource navigation</b>: an index file or directory listing first, then reading specific files.</li><li><b>MCP tool search</b> in Claude Code, on by default: MCP tool definitions load on demand.</li><li><b>Programmatic tool calling</b>: Claude writes code that calls your tools inside the code execution container, and only the final result enters context. Useful when a task makes many calls whose intermediate results don't need to be read. It isn't ZDR-eligible.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>A 12-tool assistant where every request uses 8–10 tools and the latency budget is tight → monolithic with a cached tool block. A 300-tool enterprise assistant where requests use 2–4 tools and an extra second is acceptable → progressive discovery via tool search.</p>` },
     inExam: `Look at two numbers: the fraction of the loaded context a task actually uses, and the latency tolerance. Sparse use plus tolerance → progressive. Dense use plus a tight budget → monolithic, cached.`,
@@ -342,7 +387,13 @@
         ["Choose monolithic or progressive and the mechanism.", "This applies the rule.", "A decision with numbers."]
       ]
     },
-    sources: [["Tool search tool", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool"], ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"]]
+    sources: [
+      ["Tool search tool", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool"],
+      ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"],
+      ["MCP in Claude Code (MCP tool search)", "https://code.claude.com/docs/en/mcp"],
+      ["Programmatic tool calling", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling"],
+      ["Effective context engineering for AI agents (Anthropic)", "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"]
+    ]
   },
   {
     id: "3.8",
@@ -357,7 +408,7 @@
         <tr><td>Duplicated side effects after timeouts</td><td><b>Idempotency key</b> per action so a repeat returns the original result</td></tr>
         <tr><td>Bulk asynchronous work competing with interactive traffic</td><td>Move it to the Batch API (about 50% cheaper, separate from real-time capacity)</td></tr>
         <tr><td>Runaway agent loops</td><td>Max turns, task or session budgets, circuit breakers</td></tr></tbody></table>` },
-      { h: "Rules", html: `<ul><li>The SDKs retry some failures by default (2 retries). Don't stack your own tight loops on top.</li><li>Retries on <b>non-idempotent</b> tools without a key create duplicates. Timeouts never prove an action didn't happen.</li><li>Fallback routing must keep the constraints (residency, quality floor).</li></ul>` }
+      { h: "Rules", html: `<ul><li>The SDKs retry by default: 2 retries (3 attempts), on connection errors, timeouts, 408, 409, 429 and 5xx. They honor <code>retry-after</code> and an <code>x-should-retry</code> header, and otherwise back off exponentially from 0.5 to 8 s. Don't stack your own tight loops on top. Errors in a stream aren't retried.</li><li>A 429 caused by a spend cap has no <code>retry-after</code> header and keeps failing until access resumes, so cap retries.</li><li><b>Refusals are not errors.</b> Current models can decline with HTTP 200 and <code>stop_reason: "refusal"</code>. Discard any partial output. Server-side <code>fallbacks: "default"</code> (beta) retries the request on the model Anthropic recommends for that refusal category, or you can build the retry yourself.</li><li>Retries on <b>non-idempotent</b> tools without a key create duplicates. Timeouts never prove an action didn't happen.</li><li>Fallback routing must keep the constraints (residency, quality floor).</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>Traces: refunds issued twice, and each duplicate follows a client timeout at 30 s while the payment API completed in 31 s. Control: an idempotency key per refund request (plus backoff for the retry). Raising the timeout only makes the race rarer.</p>` },
     inExam: `Two mechanisms usually appear together: amplification (fix with backoff) and duplication (fix with idempotency). Prompt instructions never fix client-side retries.`,
@@ -394,6 +445,12 @@
         ["Specify one control per pattern and check none creates duplicates.", "The 'without duplicate effects' clause.", "A control list, with idempotency on side-effecting tools."]
       ]
     },
-    sources: [["Errors (Claude API)", "https://platform.claude.com/docs/en/api/errors"], ["Rate limits", "https://platform.claude.com/docs/en/api/rate-limits"], ["Batch processing", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"]]
+    sources: [
+      ["Errors (retries, 429, 529)", "https://platform.claude.com/docs/en/api/errors"],
+      ["Rate limits", "https://platform.claude.com/docs/en/api/rate-limits"],
+      ["Batch processing", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"],
+      ["Refusals and fallback", "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback"],
+      ["Task budgets", "https://platform.claude.com/docs/en/build-with-claude/task-budgets"]
+    ]
   }
 );
