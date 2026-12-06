@@ -78,8 +78,7 @@
       ["Define tools", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"],
       ["Writing effective tools for AI agents (Anthropic)", "https://www.anthropic.com/research/writing-tools-for-agents"],
       ["Managed Agents tools", "https://platform.claude.com/docs/en/managed-agents/tools"],
-      ["Configure permissions (Claude Code)", "https://code.claude.com/docs/en/permissions"],
-      ["Anthropic Engineering: Writing effective tools for agents", "https://www.anthropic.com/engineering/writing-tools-for-agents"]
+      ["Configure permissions (Claude Code)", "https://code.claude.com/docs/en/permissions"]
     ]
   },
   {
@@ -317,7 +316,7 @@
       ["Errors", "https://platform.claude.com/docs/en/api/errors"],
       ["Cache diagnostics", "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"],
       ["Monitoring Claude Code usage", "https://code.claude.com/docs/en/monitoring-usage"],
-      ["Anthropic Engineering: How we built our multi-agent research system", "https://www.anthropic.com/engineering/multi-agent-research-system"]
+      ["Anthropic Engineering: How we built our multi-agent research system", "https://www.anthropic.com/research/multi-agent-research-system"]
     ]
   },
   {
@@ -556,8 +555,7 @@
       ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"],
       ["MCP in Claude Code (MCP tool search)", "https://code.claude.com/docs/en/mcp"],
       ["Programmatic tool calling", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling"],
-      ["Effective context engineering for AI agents (Anthropic)", "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"],
-      ["Anthropic Engineering: Effective context engineering for AI agents", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"]
+      ["Effective context engineering for AI agents (Anthropic)", "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"]
     ]
   },
   {

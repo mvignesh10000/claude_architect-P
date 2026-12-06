@@ -354,10 +354,9 @@
     sources: [
       ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
       ["Subagents in Claude Code", "https://code.claude.com/docs/en/sub-agents"],
-      ["How we built our multi-agent research system", "https://www.anthropic.com/engineering/multi-agent-research-system"],
+      ["How we built our multi-agent research system", "https://www.anthropic.com/research/multi-agent-research-system"],
       ["Multiagent orchestration (Managed Agents)", "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration"],
       ["Optimizing for cost and intelligence", "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence"],
-      ["How we built our multi-agent research system (Anthropic)", "https://www.anthropic.com/research/multi-agent-research-system"],
       ["OpenTelemetry tracing", "https://platform.claude.com/docs/en/manage-claude/opentelemetry"],
       ["Anthropic Academy: Introduction to subagents", "https://anthropic.skilljar.com/introduction-to-subagents"]
     ]

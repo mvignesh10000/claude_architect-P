@@ -79,7 +79,7 @@
       ]
     },
     sources: [
-      ["Models overview", "https://platform.claude.com/docs/en/about-claude/models/overview"],
+      ["Models overview", "https://platform.claude.com/docs/en/models/overview"],
       ["Choosing for cost and intelligence", "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence"],
       ["Choosing a model", "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model"],
       ["Pricing", "https://platform.claude.com/docs/en/about-claude/pricing"],
@@ -87,7 +87,6 @@
       ["Fast mode", "https://platform.claude.com/docs/en/build-with-claude/fast-mode"],
       ["Model deprecations", "https://platform.claude.com/docs/en/about-claude/model-deprecations"],
       ["Claude Academy: Choosing the right model (Claude Platform 101)", "https://academy.claude.com/courses/claude-platform-101/choosing-the-right-model"],
-      ["Models overview", "https://platform.claude.com/docs/en/models/overview"],
       ["API and data retention (Covered Models)", "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention"]
     ]
   },
@@ -174,7 +173,7 @@
       ["Prompting best practices", "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"],
       ["Reduce hallucinations", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"],
       ["Increase output consistency", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency"],
-      ["Effective context engineering for AI agents", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"],
+      ["Effective context engineering for AI agents", "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"],
       ["Prompt engineering overview", "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview"],
       ["Migrating to Claude Opus 5.5 (sampling parameters, prefill)", "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide"]
     ]
@@ -256,12 +255,11 @@
       ]
     },
     sources: [
-      ["Adaptive thinking", "https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking"],
+      ["Steering thinking", "https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost"],
       ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"],
       ["Structured outputs", "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"],
       ["Building with thinking", "https://platform.claude.com/docs/en/build-with-claude/thinking"],
       ["Prompting best practices", "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"],
-      ["Steering thinking (adaptive thinking and effort)", "https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost"],
       ["Strict tool use", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use"],
       ["Refusals and fallback", "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback"],
       ["Migrating to Claude Opus 5.5", "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide"]
@@ -340,11 +338,10 @@
       ["Token counting", "https://platform.claude.com/docs/en/build-with-claude/token-counting"],
       ["Tool search tool", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool"],
       ["Context windows", "https://platform.claude.com/docs/en/build-with-claude/context-windows"],
-      ["Effective context engineering for AI agents", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"],
+      ["Effective context engineering for AI agents", "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"],
       ["Pricing (tool-use tokens, long-context pricing)", "https://platform.claude.com/docs/en/about-claude/pricing"],
       ["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"],
-      ["Context editing", "https://platform.claude.com/docs/en/build-with-claude/context-editing"],
-      ["Effective context engineering for AI agents (Anthropic)", "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"]
+      ["Context editing", "https://platform.claude.com/docs/en/build-with-claude/context-editing"]
     ]
   },
   {
