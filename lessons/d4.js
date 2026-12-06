@@ -14,7 +14,14 @@
         <tr><td>Cost</td><td>Budget overruns, token blow-ups</td><td>Tokens and $ per completed task</td></tr>
         <tr><td>Safety</td><td>Harmful or policy-violating output</td><td>Policy-violation rate on red-team sets</td></tr>
         <tr><td>Security</td><td>Injection, data leakage, unauthorized actions</td><td>Injection success rate; cross-tenant leakage tests</td></tr></tbody></table>` },
-      { h: "Grading targets", html: `<ul><li><b>Final output:</b> is the answer right?</li><li><b>Trajectory:</b> did the agent call the right tools, with the right parameters, in a safe order?</li><li><b>Intermediate artifacts:</b> was the right context retrieved? Was the plan sound?</li></ul><p>An agent can reach the right answer through an unsafe path, such as an unnecessary write call. Only trajectory grading catches that.</p>` }
+      { h: "Grading targets", html: `<ul><li><b>Final output:</b> is the answer right?</li><li><b>Trajectory:</b> did the agent call the right tools, with the right parameters, in a safe order?</li><li><b>Intermediate artifacts:</b> was the right context retrieved? Was the plan sound?</li></ul><p>An agent can reach the right answer through an unsafe path, such as an unnecessary write call. Only trajectory grading catches that.</p>` },
+      { h: "Evals across the lifecycle", html: `<p>Anthropic Academy's <i>Introduction to evals</i> course runs evals at three points after launch:</p>
+<ul>
+<li><b>Smoke eval in CI:</b> a small, fast set that blocks a merge when it fails.</li>
+<li><b>Full suite through the Batch API</b> when no one is waiting on the result (about half the cost).</li>
+<li><b>Drift sampling:</b> grade a nightly sample of live traffic to catch changes no pre-release test saw.</li>
+</ul>
+<p>A coverage gap can be a missing <i>dimension</i> (no safety metric) or a missing <i>moment</i> (no check on live traffic).</p>` }
     ],
     example: { title: "Worked example", html: `<p>An agent passed 98% on answer accuracy but in production it deleted draft records while 'cleaning up'. The missing grading target was <b>trajectory</b> (tool calls and side effects), together with the security dimension: unauthorized actions.</p>` },
     inExam: `Read what failed. Unsupported but plausible → groundedness. Unsafe action with a correct answer → trajectory. Leak or injection → security. Slow or expensive → latency or cost.`,
@@ -39,6 +46,19 @@
       answer: 1,
       why: "The answer was right but the action path was wrong. Only trajectory grading (which tools were called, and when) detects unwanted side effects."
     },
+    more: [
+      {
+        q: "An invoice-extraction service passed its release eval (98% field accuracy). In production, finance found that 4% of invoices were silently assigned to the wrong customer account when two customers had similar names. The eval compared extracted totals and dates with a reference. What was missing?",
+        options: [
+          "A latency metric",
+          "An accuracy check on the customer-account field, with test cases that include near-duplicate customer names",
+          "A larger sample of the same cases",
+          "A safety red-team set"
+        ],
+        answer: 1,
+        why: "The failure was on a field the eval never graded, and on a case type (similar names) the dataset didn't include. Adding the field and the edge cases would have caught it. More of the same cases repeats the blind spot."
+      }
+    ],
     exercise: {
       title: "Coverage matrix",
       minutes: 20,
@@ -52,7 +72,8 @@
       ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
       ["Demystifying evals for AI agents (Anthropic)", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"],
       ["Reduce hallucinations", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"],
-      ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"]
+      ["Citations", "https://platform.claude.com/docs/en/build-with-claude/citations"],
+      ["Anthropic Academy: Introduction to evals", "https://academy.claude.com/courses/introduction-to-evals"]
     ]
   },
   {
@@ -67,14 +88,23 @@
         <tr><td>Accurate claims payout</td><td>Extracted amounts match adjudicated amounts</td></tr>
         <tr><td>Faster contract review</td><td>Lawyer accepts flagged clauses with no missed critical clauses</td></tr></tbody></table><p>A criterion like 'sounds helpful' or 'BLEU score' doesn't track the outcome.</p>` },
       { h: "Matching the eval to the decision", html: `<ul><li><b>Prompt change:</b> a regression set focused on the behavior changed, plus a general set.</li><li><b>Model change:</b> a broad set covering the deployed distribution, plus format and contract tests for downstream consumers.</li><li><b>Release gate:</b> pass thresholds on critical slices (high-stakes categories), not only an overall average.</li></ul>` },
-      { h: "Methodology mix", html: `<ul><li><b>Code-graded:</b> exact match, schema validity, numeric tolerance. Cheap and deterministic.</li><li><b>LLM-graded:</b> rubric-based judging of open-ended quality. Calibrate against humans.</li><li><b>Human-graded:</b> gold labels, ambiguous or high-stakes cases.</li><li><b>Sampling:</b> stratify by the production mix (categories, languages, lengths) and include edge cases and adversarial cases.</li></ul>` }
+      { h: "Methodology mix", html: `<ul><li><b>Code-graded:</b> exact match, schema validity, numeric tolerance. Cheap and deterministic.</li><li><b>LLM-graded:</b> rubric-based judging of open-ended quality. Calibrate against humans.</li><li><b>Human-graded:</b> gold labels, ambiguous or high-stakes cases.</li><li><b>Sampling:</b> stratify by the production mix (categories, languages, lengths) and include edge cases and adversarial cases.</li></ul>` },
+      { h: "What the docs say makes a good eval", html: `<p>Anthropic's guide to defining success and building evaluations gives three design principles:</p>
+<ul>
+<li><b>Be task-specific:</b> mirror the real task distribution, including edge cases (irrelevant or missing input, very long input, harmful input, ambiguous cases where even humans disagree).</li>
+<li><b>Automate when possible:</b> structure questions so they can be graded automatically.</li>
+<li><b>Prioritize volume over quality:</b> more questions with slightly lower-signal automated grading beat a few hand-graded ones.</li>
+</ul>
+<p>Grader trade-offs from the same page: code-based grading is fastest and most reliable but lacks nuance; human grading is most flexible but slow and expensive; LLM-based grading is fast and flexible, but test its reliability before you scale it.</p>
+<p><b>Start small, fix the prompt first.</b> The Academy evals course builds a minimum viable eval from real inputs with expected answers, grades exact fields with code and free text with an LLM judge and a rubric, and fixes the prompt from its failed cases before upgrading the model.</p>` }
     ],
     example: { title: "Worked example", html: `<p>An insurer gates releases on 'agent-rated helpfulness'. Production complaints concern wrong payout amounts on multi-vehicle claims, which make up 12% of traffic and 0% of the eval set. Fix: derive the criterion 'amount matches the adjudicated payout', sample multi-vehicle claims in proportion, code-grade amounts, and LLM-grade the explanations.</p>` },
     inExam: `Pick the criterion tied to the stated business outcome, and the test set that mirrors production, including its critical slices.`,
     traps: [
       { t: "Proxy metrics", d: "Generic similarity or 'helpfulness' scores that don't track the business outcome." },
       { t: "Happy-path datasets", d: "Synthetic, clean inputs that miss the deployed distribution." },
-      { t: "Average-only gates", d: "A good average can hide a failing critical slice." }
+      { t: "Average-only gates", d: "A good average can hide a failing critical slice." },
+      { t: "Upgrading the model before reading failures", d: "Failed cases often point to a prompt fix that costs nothing. Try that before paying for a bigger model." }
     ],
     rules: [
       ["Release gate", "Thresholds per critical slice plus the overall score"],
@@ -93,6 +123,19 @@
       answer: 1,
       why: "A model change needs broad coverage of real inputs, objective field grading, and contract tests so downstream systems don't break, gated per slice."
     },
+    more: [
+      {
+        q: "A claims team wants an eval to decide whether a new prompt can replace the current one. They have 40 human-graded examples and could instead auto-grade 800 real claims on payout amount (exact match within $1) and use a calibrated LLM judge for the explanation. Which plan fits Anthropic's eval guidance?",
+        options: [
+          "Use only the 40 human-graded examples, because human grading is the highest quality",
+          "Use the 800 auto-graded claims, sampled from the real claim mix with edge cases, and keep the human-graded set to calibrate the judge",
+          "Grade both prompts on general writing quality",
+          "Skip the eval and A/B test in production"
+        ],
+        answer: 1,
+        why: "The docs favor volume with automated grading, task-specific data and code grading where possible. The human labels are still useful for checking that the LLM judge agrees with people."
+      }
+    ],
     exercise: {
       title: "Outcome-driven eval spec",
       minutes: 25,
@@ -105,7 +148,8 @@
     sources: [
       ["Define and run evaluations: develop tests", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"],
       ["Demystifying evals for AI agents (Anthropic)", "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"],
-      ["Anthropic Academy: Building with the Claude API (prompt evaluation module)", "https://anthropic.skilljar.com/claude-with-the-anthropic-api"]
+      ["Anthropic Academy: Building with the Claude API (prompt evaluation module)", "https://anthropic.skilljar.com/claude-with-the-anthropic-api"],
+      ["Anthropic Academy: Introduction to evals", "https://academy.claude.com/courses/introduction-to-evals"]
     ]
   },
   {
@@ -120,7 +164,12 @@
         <tr><td>Verbosity</td><td>Longer outputs win more than humans agree</td><td>A rubric with explicit criteria that doesn't reward length; length-controlled comparison</td></tr>
         <tr><td>Self-preference</td><td>The judge favors outputs from its own model family</td><td>Use a different judge model, or calibrate on human-labeled pairs</td></tr>
         <tr><td>Judge drift</td><td>Scores shift over time with no system change (judge model updated or prompt edited)</td><td>Pin the judge model version and prompt; re-check against a fixed gold set</td></tr></tbody></table>` },
-      { h: "Good judge design", html: `<ul><li>Specific, decomposed rubrics (one criterion per score) rather than 'rate quality 1–10'.</li><li>Require a short justification before the score; give reference answers where possible.</li><li>Measure agreement with human labels (e.g. percent agreement or Cohen's kappa) before trusting the judge, and re-measure periodically.</li></ul>` }
+      { h: "Good judge design", html: `<ul><li>Specific, decomposed rubrics (one criterion per score) rather than 'rate quality 1–10'.</li><li>Require a short justification before the score; give reference answers where possible.</li><li>Measure agreement with human labels (e.g. percent agreement or Cohen's kappa) before trusting the judge, and re-measure periodically.</li></ul>` },
+      { h: "Judge prompts, per the docs", html: `<ul>
+<li><b>Detailed, clear rubrics:</b> state exactly what earns each grade; one use case may need several rubrics.</li>
+<li><b>Empirical output:</b> have the judge return only "correct"/"incorrect" or a 1–5 score, so results can be aggregated at scale.</li>
+<li><b>Let it reason:</b> the docs recommend a grader with thinking turned on, so it reasons before scoring, which helps on complex judgments.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>A judge's scores on an unchanged system rose 6 points after the judge was quietly moved to a newer model. That's judge drift. Pin the judge version, and re-baseline against the human-labeled gold set before comparing systems again.</p>` },
     inExam: `Read the numbers in the stem: order-dependence means position bias, length correlation means verbosity bias, own-family preference means self-preference, and a change over time with no system change means drift.`,
@@ -147,6 +196,19 @@
       answer: 1,
       why: "Order is already randomized, so this is verbosity bias. Fix the rubric and validate against humans."
     },
+    more: [
+      {
+        q: "A pairwise LLM judge prefers response A 71% of the time. When the team swaps the order in which A and B appear, the judge prefers A only 44% of the time. Which correction addresses the bias?",
+        options: [
+          "Switch to a larger judge model",
+          "Score each pair in both orders and count a win only when both orders agree (or average them), and randomize order",
+          "Ask the judge to be fair",
+          "Replace the judge with a length-based heuristic"
+        ],
+        answer: 1,
+        why: "The preference flips with order, which is position bias. Evaluating both orders cancels it out. A bigger model or an instruction may reduce it but doesn't remove it."
+      }
+    ],
     exercise: {
       title: "Judge calibration",
       minutes: 30,
@@ -170,14 +232,23 @@
     know: [
       { h: "Design principles", html: `<ul><li><b>Paired:</b> run both configs on the same cases and compare per case. This cancels out how hard each case is.</li><li><b>Repeated trials:</b> several runs per case per config estimate within-case variance, and you compare means.</li><li><b>One variable at a time:</b> don't change the prompt and the model together.</li><li><b>Stratify</b> the sample to the deployed distribution.</li><li>Report the difference with a <b>confidence interval</b> (or a paired significance test), not just two point scores.</li></ul>` },
       { h: "Budget arithmetic", html: `<p><b>calls = cases × configs × trials</b>. With a fixed budget, trade cases for trials. More trials matter more when run-to-run variance is high; more cases matter more when cases differ a lot.</p>` },
-      { h: "A/B testing in production", html: `<p>Online A/B tests should <b>randomize concurrently</b> (users or requests split at the same time), track a pre-defined business metric, and run until there's enough power. Comparing this week's B against last week's A is confounded.</p>` }
+      { h: "A/B testing in production", html: `<p>Online A/B tests should <b>randomize concurrently</b> (users or requests split at the same time), track a pre-defined business metric, and run until there's enough power. Comparing this week's B against last week's A is confounded.</p>` },
+      { h: "Statistics from Anthropic's eval paper", html: `<p>Anthropic's research post <i>A statistical approach to model evaluations</i> makes five recommendations:</p>
+<ol>
+<li><b>Report a standard error.</b> Use the Central Limit Theorem to report the standard error of the mean (SEM) with each score, not a bare number.</li>
+<li><b>Cluster standard errors</b> when questions aren't independent (for example, several questions about the same passage). Treating them as independent underestimates the error.</li>
+<li><b>Reduce variance within questions:</b> resample several answers per question and use the per-question average.</li>
+<li><b>Analyze paired differences:</b> when both models answer the same questions, compare them question by question.</li>
+<li><b>Use power analysis</b> to decide how many questions you need to detect the difference you care about. Small evals can only detect large differences.</li>
+</ol>` }
     ],
     example: { title: "Worked example", html: `<p>Budget: 900 calls; pilot variance is high (same case flips 20% of the time). Design: 150 stratified cases × 2 configs × 3 trials = 900. Compare per-case mean pass rates in a paired analysis and report a 95% CI on the difference.</p>` },
     inExam: `Check the arithmetic against the budget first, then check that the design has repeated trials and pairing. Before/after comparisons across different time periods are confounded.`,
     traps: [
       { t: "One run each", d: "Can't separate noise from effect." },
       { t: "Over budget", d: "A statistically ideal design that breaks the stated budget is wrong." },
-      { t: "Sequential production comparison", d: "Different weeks, different traffic." }
+      { t: "Sequential production comparison", d: "Different weeks, different traffic." },
+      { t: "Treating related questions as independent", d: "Questions that share a passage or document are correlated; cluster the standard errors or the confidence interval is too narrow." }
     ],
     rules: [
       ["High run-to-run variance", "Multiple trials per case, paired comparison"],
@@ -187,7 +258,9 @@
     terms: [
       ["Run-to-run variance", "Differences in output and score when the same input and config run multiple times."],
       ["Paired comparison", "Comparing two configs on the same cases so case difficulty cancels out."],
-      ["Confidence interval", "A range likely to contain the true effect size, showing whether a difference is meaningful."]
+      ["Confidence interval", "A range likely to contain the true effect size, showing whether a difference is meaningful."],
+      ["Standard error of the mean (SEM)", "How much an eval score would vary if you drew a different sample of questions; report it with the score."],
+      ["Statistical power", "The chance that a test detects a real difference of a given size; more questions means more power."]
     ],
     check: {
       q: "Budget: 2,000 calls. Comparing prompt A against prompt B; pilot shows about 25% of cases change outcome between runs. Which design?",
@@ -195,6 +268,19 @@
       answer: 1,
       why: "B fits the budget (2,000 calls), has repeated trials to handle high variance, and is paired. A has no variance estimate, C costs 4,000, and D is confounded."
     },
+    more: [
+      {
+        q: "Prompt B scores 84.0% and prompt A 82.5% on the same 200 questions, one run each. Answers vary noticeably between runs. With budget for 2,000 calls, what gives an interpretable comparison?",
+        options: [
+          "Ship B: it scored higher",
+          "Run each prompt 5 times on the same 200 questions, average per question, and compare paired per-question differences with a confidence interval",
+          "Run B on 1,800 new questions and compare with A's old score",
+          "Use 1,000 calls to test a third prompt"
+        ],
+        answer: 1,
+        why: "200 × 2 prompts × 5 trials = 2,000 calls. Resampling reduces within-question variance, and the paired comparison on the same questions isolates the prompt effect. A one-run 1.5-point gap may be noise."
+      }
+    ],
     exercise: {
       title: "Variance pilot",
       minutes: 25,
@@ -250,6 +336,19 @@
       answer: 1,
       why: "The necessary fact never reached the context, so the primary cause is retrieval. Estimating instead of saying 'not found' shows a missing fallback policy too."
     },
+    more: [
+      {
+        q: "A support bot told a customer the refund window is 60 days. The trace shows the retrieved policy chunk says '30 days', the system prompt says 'answer only from the provided policy', and the model is the intended one. What's the root cause and fix?",
+        options: [
+          "Retrieval failure: increase top-k",
+          "Hallucination: the right fact was in context but the answer contradicts it; require quoting the policy text and add a groundedness check",
+          "Model mismatch: upgrade the model tier",
+          "Prompt failure: rewrite the system prompt from scratch"
+        ],
+        answer: 1,
+        why: "The fact was retrieved and the instruction was clear, but the answer contradicts the context, which is a faithfulness failure. Requiring quotes or citations and checking groundedness addresses it. More chunks wouldn't help."
+      }
+    ],
     exercise: {
       title: "Five-way triage",
       minutes: 20,
@@ -303,6 +402,19 @@
       answer: 1,
       why: "A new volatile field at the start of the prefix broke caching. Moving it restores the hit rate at no quality cost."
     },
+    more: [
+      {
+        q: "Telemetry for a chatbot: an 18k-token system prompt and tool block is identical on every request, but cache_read_input_tokens is near zero and cache writes happen on every call. The system prompt starts with the current timestamp. What's the first fix?",
+        options: [
+          "Switch to a smaller model",
+          "Move the timestamp out of the cached prefix (after the cache breakpoint, or into the user turn) so the prefix stays identical",
+          "Move the chatbot to the Batch API",
+          "Use the 1-hour cache TTL"
+        ],
+        answer: 1,
+        why: "A value that changes on every request at the start of the prefix invalidates the cache every time. Making the prefix stable is free and restores 0.1× (or lower) cache-read pricing. A longer TTL doesn't help if the prefix never matches."
+      }
+    ],
     exercise: {
       title: "Spend breakdown",
       minutes: 20,
@@ -334,7 +446,12 @@
         <tr><td>Re-baseline evals</td><td>The successor changes style or format legitimately, so update references, judges and thresholds</td><td>Don't re-baseline away real regressions</td></tr>
         <tr><td>Defer</td><td>The timeline is long and the successor regresses critical slices</td><td>Can't defer past retirement</td></tr></tbody></table>` },
       { h: "Migration checklist", html: `<ul><li>Run the full regression suite on the candidate, per slice, plus downstream contract tests.</li><li>Check API behavior changes in the model's migration guide. For example, Opus 5.5 rejects sampling parameters, prefill, manual thinking budgets, disabling thinking, and forced <code>tool_choice</code>. Its default effort is medium where Opus 5 used high, so re-run an effort sweep.</li><li>Use structured outputs to lock formats that drift.</li><li>Roll out in stages (canary), monitor, and keep the pinned version available to roll back until retirement.</li></ul>` },
-      { h: "Lifecycle facts (Model deprecations page)", html: `<ul><li>States: <b>Active</b> → <b>Legacy</b> (no more updates) → <b>Deprecated</b> (still works; a replacement and retirement date are named) → <b>Retired</b> (requests fail; the Messages API returns a 404 <code>not_found_error</code>).</li><li>Every Claude model ID is a pinned snapshot, including the dateless IDs used from the 4.6 generation on, so pinning means keeping the same model ID.</li><li>Published dates apply to Anthropic-operated platforms (the Claude API, Claude Platform on AWS, Google Cloud (Anthropic managed), and Foundry). Bedrock and Google-managed Vertex AI set their own dates, so check the platform you actually run on.</li><li>Recent examples: Sonnet 4.5 was retired on the Claude API on November 30, 2026, and Opus 4.5 is deprecated with retirement scheduled for January 22, 2027. Current models list "not sooner than" dates in late 2027.</li><li>To find stragglers, export usage by API key and model from the Console's Usage page.</li></ul>` }
+      { h: "Lifecycle facts (Model deprecations page)", html: `<ul><li>States: <b>Active</b> → <b>Legacy</b> (no more updates) → <b>Deprecated</b> (still works; a replacement and retirement date are named) → <b>Retired</b> (requests fail; the Messages API returns a 404 <code>not_found_error</code>).</li><li>Every Claude model ID is a pinned snapshot, including the dateless IDs used from the 4.6 generation on, so pinning means keeping the same model ID.</li><li>Published dates apply to Anthropic-operated platforms (the Claude API, Claude Platform on AWS, Google Cloud (Anthropic managed), and Foundry). Bedrock and Google-managed Vertex AI set their own dates, so check the platform you actually run on.</li><li>Recent examples: Sonnet 4.5 was retired on the Claude API on November 30, 2026, and Opus 4.5 is deprecated with retirement scheduled for January 22, 2027. Current models list "not sooner than" dates in late 2027.</li><li>To find stragglers, export usage by API key and model from the Console's Usage page.</li></ul>` },
+      { h: "Notice and who tells you", html: `<ul>
+<li>For publicly released models, Anthropic gives at least 60 days' notice before retirement and announces it on the Model deprecations page.</li>
+<li>Anthropic also emails customers with active deployments on the Claude API. On a cloud platform, check which retirement dates apply to you rather than waiting for an email.</li>
+<li>The docs recommend testing replacement models on your own tasks well before the retirement date.</li>
+</ul>` }
     ],
     example: { title: "Worked example", html: `<p>Retirement in 120 days. The successor gains 4 points overall but regresses 8% on a 'refund eligibility' slice because it asks more clarifying questions. Response: stay pinned; re-tune the prompt to state when to ask versus decide; re-run the slice; canary; switch before retirement.</p>` },
     inExam: `The best answer usually combines pin + re-tune + re-baseline within the timeline, gated by regression results. 'Pin forever' and 'switch now because the average went up' are distractors.`,
@@ -361,6 +478,19 @@
       answer: 1,
       why: "The timeline is short, so pinning or deferring is impossible past 30 days. The drift is format-level: lock the format and fix the fragile consumer, verified by tests. D ships without fixing the consumer."
     },
+    more: [
+      {
+        q: "Your production model is deprecated with retirement in 70 days. On the successor, the regression suite passes overall, but one high-stakes slice (contract dates) drops from 97% to 89%. Failures trace to a date format the prompt never specified. What's the best response?",
+        options: [
+          "Defer the migration until after the retirement date",
+          "Stay pinned for now, fix the prompt (specify the date format or use structured outputs), re-run the slice, then roll out in stages before retirement",
+          "Re-baseline the slice to 89%",
+          "Migrate immediately and fix issues as customers report them"
+        ],
+        answer: 1,
+        why: "Requests to a retired model fail, so deferring past retirement isn't possible. The regression has a clear prompt-level cause, so re-tune and verify while pinned, then roll out with time to spare. Re-baselining would hide a real regression."
+      }
+    ],
     exercise: {
       title: "Migration plan",
       minutes: 20,
