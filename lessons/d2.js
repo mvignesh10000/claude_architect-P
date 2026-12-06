@@ -8,29 +8,45 @@
     intro: `Tier questions give a workload (volume, latency budget, quality floor, budget) and measured or described tier behavior. Pick the <b>cheapest tier that meets every binding constraint</b>, and be ready to name the constraint each rejected tier breaks.`,
     know: [
       { h: "The tiers (Nov 2026 lineup, from Anthropic's model docs)", html: `<table><thead><tr><th>Tier</th><th>Profile</th><th>Typical fit</th><th>List price in/out per MTok</th></tr></thead><tbody>
-        <tr><td>Haiku (5.5)</td><td>Fastest, cheapest</td><td>High-volume classification, extraction, routing, simple subagents</td><td>$0.10 / $0.50</td></tr>
-        <tr><td>Sonnet (5.5)</td><td>Balanced speed and capability</td><td>Everyday coding, agents, enterprise workloads</td><td>$2 / $10</td></tr>
-        <tr><td>Opus (5.5)</td><td>Deep reasoning</td><td>Complex analysis, long-horizon agentic work</td><td>$4 / $20</td></tr>
-        <tr><td>Fable (5.2)</td><td>Most capable widely released</td><td>The hardest reasoning and longest-horizon tasks</td><td>$8 / $40</td></tr></tbody></table><p class="muted small">Prices change; the exam tests the reasoning, not the numbers.</p>` },
+        <tr><td>Haiku (5.5)</td><td>Fastest, cheapest</td><td>High-volume, latency-sensitive classification, extraction, routing, subagents</td><td>$0.10 / $0.50 for prompts up to 100k tokens; $0.50 / $2.50 above that</td></tr>
+        <tr><td>Sonnet (5.5)</td><td>Best combination of speed and intelligence</td><td>Everyday coding, agents, enterprise workloads</td><td>$2 / $10</td></tr>
+        <tr><td>Opus (5.5)</td><td>Long-running agentic coding and knowledge work; Anthropic's suggested starting point for most workloads</td><td>Multi-hour coding agents, large refactors, complex enterprise work</td><td>$4 / $20</td></tr>
+        <tr><td>Fable (5.2)</td><td>Most capable model open to all customers</td><td>Demanding reasoning, long-horizon agentic work, or when Opus 5.5 at xhigh/max effort still falls short</td><td>$8 / $40</td></tr></tbody></table><p class="muted small">All four have a 1M-token context window and 128K max output, and use adaptive thinking. Batch requests are 50% off. Prices change; the exam tests the reasoning, not the numbers. Checked against the Models overview and Pricing pages, December 2026.</p>` },
       { h: "Binding vs. non-binding constraints", html: `<ul><li><b>Binding:</b> a stated ceiling or floor (p95 &lt; 400 ms, ≥ 97% accuracy, ≤ $X/month). An option that breaks one is wrong.</li><li><b>Non-binding:</b> 'higher accuracy is nice'. Once the floor is met, extra quality doesn't justify extra cost or latency.</li><li>Check latency with the full output in mind. Streaming improves time to first token, not total completion time.</li></ul>` },
-      { h: "Other levers before changing tier", html: `<p>Effort level (lower effort on a stronger model can beat a weaker model), prompt caching, and routing (send easy traffic to a smaller tier, hard traffic to a larger one) when the stem describes mixed difficulty.</p>` }
+      { h: "Other levers before changing tier", html: `<p>Effort level (lower effort on a stronger model can beat a weaker model), prompt caching, and routing (send easy traffic to a smaller tier, hard traffic to a larger one) when the stem describes mixed difficulty.</p>` },
+      { h: "The five selection factors", html: `<ol><li><b>Capability:</b> does the model clear the task's quality bar on <i>your</i> eval? Measure it; don't read it off a leaderboard.</li><li><b>Latency:</b> time to first token plus output speed. In chains and agent loops each call waits for the previous one, so small per-call delays add up along the critical path.</li><li><b>Cost:</b> price × tokens × volume. Compare models on <b>cost per completed task</b>, not price per token: a cheaper model that needs retries can cost more.</li><li><b>Context and output limits:</b> hard limits for long-document and long-generation work.</li><li><b>Platform and lifecycle:</b> which models a deployment surface offers, and when they retire there.</li></ol>` },
+      { h: "Two documented ways to start", html: `<p>Anthropic's 'Choosing a model' guide gives two starting strategies. Both end with your own eval deciding.</p><table><thead><tr><th>Efficiency-first</th><th>Capability-first</th></tr></thead><tbody><tr><td>Start on Haiku 5.5, test thoroughly, upgrade only where you measure a gap. Good for prototypes, tight latency, cost-sensitive and high-volume work.</td><td>Start on Opus 5.5, get it working, then lower effort or move parts to smaller models. If Opus 5.5 at xhigh or max effort still falls short, try Fable 5.2. Good for complex reasoning and high-autonomy agents.</td></tr></tbody></table><p>Claude Academy's 'Choosing the right model' lesson makes the same point practically: build 20–30 representative examples, run them from the cheapest tier upward, and stop at the cheapest model whose output you would actually ship.</p>` },
+      { h: "Levers inside one model: effort and fast mode", html: `<ul><li><b>Effort</b> (low, medium, high, xhigh, max) trades intelligence for latency and cost within one model. The docs say tuning effort is often a better lever than switching models. Defaults differ: <b>medium</b> on Opus 5.5 and Haiku 5.5, <b>high</b> on the others.</li><li><b>Fast mode</b> (<code>speed: "fast"</code>) runs the same model up to 2.5× faster in output tokens per second, at premium pricing. Intelligence doesn't change. It is available on Fable 5.2 and Opus 5.5 (research preview on Opus 5).</li><li>Anthropic's cost guide: if quality is fine but cost is high, try lower effort first; if quality isn't good enough, restore effort or try the next tier up at its default effort.</li><li>When outputs can be checked (tests, a verifier), running at low effort and re-running only the failures at high effort cost about 40% less than running everything at high in Anthropic's tests, at the same pass rate.</li></ul>` },
+      { h: "Combining models", html: `<ul><li><b>Routing:</b> send each kind of request to the cheapest model that handles it (for example Haiku classifies, Sonnet drafts, Opus only for the hardest documents).</li><li><b>Advisor:</b> a lower-cost executor runs the loop and consults a stronger model on hard decisions. It only helps if the executor actually consults it.</li><li><b>Orchestrator:</b> a strong model splits work and hands bulk pieces to lower-cost workers. In Anthropic's measurements this won mainly when the work was larger than one context window, or routine with a long cost tail.</li><li>Rule from the docs: <b>tune one model first</b> (sweep effort), and add a second model only if the pair beats the single model at every effort level you tried.</li></ul>` },
+      { h: "Lifecycle discipline", html: `<ul><li>Every Claude model ID is a <b>pinned snapshot</b>; from the 4.6 generation on, even dateless IDs such as <code>claude-sonnet-5-5</code> are pinned.</li><li>Lifecycle states: <b>Active → Legacy → Deprecated → Retired</b>. Requests to a retired model fail (404 <code>not_found_error</code> on the Claude API).</li><li>Anthropic gives at least <b>60 days' notice</b> before retiring a publicly released model.</li><li>Amazon Bedrock and Google-managed Claude on Google Cloud set <b>their own</b> retirement dates, so the same model can retire on different dates on different surfaces.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>A batch of 50k document summaries a night: quality floor 'legal-grade', no latency requirement, budget-sensitive. Evals show Sonnet meets the floor and Haiku doesn't. Choose Sonnet via the <b>Batch API</b>, which is about 50% off. Opus exceeds the floor at higher cost, and Haiku fails quality.</p>` },
     inExam: `Write each tier's pass or fail against every constraint. The answer is the cheapest row with all passes. Watch for 'streaming fixes latency' and 'best accuracy wins' distractors.`,
     traps: [
       { t: "Best model by default", d: "Choosing the most capable tier when a cheaper one clears every floor." },
       { t: "Streaming as a latency fix", d: "It doesn't shorten the time to a complete short answer such as a label or a JSON object." },
-      { t: "Cascades for problems that don't exist", d: "Adding an escalation tier when the base tier already meets the floor adds latency and complexity." }
+      { t: "Cascades for problems that don't exist", d: "Adding an escalation tier when the base tier already meets the floor adds latency and complexity." },
+      { t: "Downsizing without re-running evals", d: "A cheaper tier is only a saving if it still clears the quality bar on your data. Measure before switching." },
+      { t: "Comparing price per token", d: "Compare cost per completed task. Retries and failed attempts on a cheaper model can cost more than one pass on a stronger one." },
+      { t: "Same retirement date everywhere", d: "Partner-operated surfaces (Bedrock, Google-managed) set their own lifecycle dates. Check the surface you deploy on." }
     ],
     rules: [
       ["Several tiers meet every constraint", "Choose the cheapest"],
       ["Latency budget on a short output", "Judge total completion time, not time to first token"],
-      ["Mixed easy and hard traffic", "Route by difficulty, or use a strong model at lower effort; measure first"]
+      ["Mixed easy and hard traffic", "Route by difficulty, or use a strong model at lower effort; measure first"],
+      ["Quality is fine, cost is too high", "Lower effort on the current model before changing tier"],
+      ["Need faster output from the same model, budget allows", "Fast mode on a supported model (same intelligence, premium price)"],
+      ["Outputs are machine-checkable", "Run at low effort and re-run only failures at high effort"],
+      ["Second model proposed", "Only if it beats the single model across the effort levels you tried"]
     ],
     terms: [
       ["Binding constraint", "A requirement whose violation disqualifies an option (a latency ceiling, quality floor or budget cap)."],
       ["Model tier", "A Claude family position (Haiku, Sonnet, Opus, Fable) trading speed and cost against capability."],
-      ["Time to first token (TTFT)", "Latency until the first output token arrives. Different from total completion latency."]
+      ["Time to first token (TTFT)", "Latency until the first output token arrives. Different from total completion latency."],
+      ["Cost per completed task", "Total spend divided by tasks that actually succeed. The right unit for comparing models."],
+      ["Pinned snapshot", "A model ID whose behavior doesn't change. All Claude model IDs are pinned, including dateless IDs from the 4.6 generation on."],
+      ["Fast mode", "A request option that runs the same model with a faster inference configuration, up to 2.5× output speed at premium pricing."],
+      ["Advisor strategy", "A lower-cost executor model that consults a stronger model only on hard decisions."]
     ],
     check: {
       q: "A fraud-scoring step must return a JSON verdict in under 800 ms p95 and reach a 95% F1 floor. Evals: Haiku 93% F1 / 300 ms; Sonnet 96.5% / 700 ms; Opus 97.8% / 1.9 s. Which tier?",
@@ -38,6 +54,19 @@
       answer: 1,
       why: "Haiku fails the F1 floor and Opus fails latency, with or without streaming, since the verdict is only usable once complete. Sonnet is the cheapest tier passing both."
     },
+    more: [
+      {
+        q: "A team moved a support-triage step from Opus 5.5 to Haiku 5.5 to save money. Per-token cost fell 40×, but monthly spend barely changed and escalations doubled. What should the architect have measured before switching?",
+        options: [
+          "Time to first token on both models",
+          "Cost per completed task on a representative eval, including retries and escalations",
+          "The models' public benchmark scores",
+          "Whether Haiku 5.5 supports streaming"
+        ],
+        answer: 1,
+        why: "Anthropic's cost guidance says to compare models on cost per completed task, not per token. Retries and escalations caused by missed quality erase a per-token saving."
+      }
+    ],
     exercise: {
       title: "Tier decision table",
       minutes: 15,
@@ -47,7 +76,7 @@
         ["Choose the cheapest all-pass tier, and note whether effort tuning or routing could do better.", "Effort and routing are alternatives to switching tier.", "A tier choice plus one alternative lever."]
       ]
     },
-    sources: [["Models overview", "https://platform.claude.com/docs/en/about-claude/models/overview"], ["Choosing for cost and intelligence", "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence"]]
+    sources: [["Models overview", "https://platform.claude.com/docs/en/about-claude/models/overview"], ["Choosing for cost and intelligence", "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence"], ["Choosing a model", "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model"], ["Pricing", "https://platform.claude.com/docs/en/about-claude/pricing"], ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"], ["Fast mode", "https://platform.claude.com/docs/en/build-with-claude/fast-mode"], ["Model deprecations", "https://platform.claude.com/docs/en/about-claude/model-deprecations"], ["Claude Academy: Choosing the right model (Claude Platform 101)", "https://academy.claude.com/courses/claude-platform-101/choosing-the-right-model"]]
   },
   {
     id: "2.2",
@@ -62,24 +91,36 @@
         <tr><td>Tone or stance varies; unwanted advice</td><td>Role and behavioral boundaries, with the reason</td></tr>
         <tr><td>Guesses on ambiguous input</td><td>Edge-case policy (ask, say 'not found', escalate)</td></tr></tbody></table>` },
       { h: "Good revisions", html: `<ul><li>State the audience and goal, then the constraints, <b>with reasons</b> ('don't give legal advice; attorneys own that'). Current models generalize from reasons better than from capitalized MUSTs.</li><li>Specify structure (headings or a schema). Use structured outputs when a machine consumes the result.</li><li>Give the policy for edge cases and out-of-scope requests.</li><li>Let content length scale with input complexity unless a fixed length is truly needed.</li></ul>` },
-      { h: "Over-constraint", html: `<p>Fixed word counts, rigid templates that don't fit every input, or long lists of prohibitions make outputs worse for legitimate inputs. The exam calls this 'over-constraining legitimate variation'.</p>` }
+      { h: "Over-constraint", html: `<p>Fixed word counts, rigid templates that don't fit every input, or long lists of prohibitions make outputs worse for legitimate inputs. The exam calls this 'over-constraining legitimate variation'.</p>` },
+      { h: "The system prompt is a contract", html: `<p>Put what applies to <b>every</b> request in the system prompt: role, audience, standing policy, and the output contract. Put each request's data in the user turn. A role in the system prompt focuses Claude's behavior and tone, and a stable system prompt is also the part you can cache. Restating policy in each user turn, worded differently each time, is less consistent and pays full price on every call.</p>` },
+      { h: "Anthropic's prompting rules that matter most here", html: `<ul><li><b>Be clear and direct.</b> A good test: would a colleague with little context understand the prompt? If not, Claude will fill the gaps differently each time.</li><li><b>Give the reason.</b> Explaining why a rule exists ('this is read aloud by a text-to-speech engine, so never use ellipses') helps Claude generalize correctly.</li><li><b>Separate content with XML tags</b> (instructions, context, examples, user input), especially when untrusted text is mixed in.</li><li><b>Put long documents at the top</b>, above the instructions and the question.</li><li><b>Soften shouting.</b> Recent models follow the system prompt closely; aggressive 'CRITICAL/MUST' wording that older models needed can now cause over-triggering.</li></ul>` },
+      { h: "Give the model an escape hatch", html: `<p>If the output format forces an answer, the model will invent one. Say what to do when it can't answer honestly: return <code>null</code> for a missing field, or 'I don't have enough information' when the sources don't cover the question. Anthropic's hallucination guidance pairs this permission with grounding: quote the source first, cite claims, and answer only from the provided material.</p>` },
+      { h: "Templates are code; the prompt is one guardrail layer", html: `<ul><li>Keep prompts as versioned templates with named slots, reviewed and covered by evals, so a change can be diffed, tested and rolled back.</li><li>Instructions shape behavior but can't <b>guarantee</b> it. Back them with input checks (size, format, sensitive data, untrusted content kept in tags) and output checks (schema and business-rule validation) before anything downstream uses the result.</li><li>Every block needs a fallback (a human queue or a structured error), or a safety control becomes an outage.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>Prompt: 'You are a helpful HR bot.' Problems: answers about payroll for other employees, and inconsistent formats. Revision: 'You answer employees' questions about published HR policy. Use only the policy documents provided; if the answer isn't there, say so and link the HR portal. Never discuss individual employees' data, because it's confidential and handled by HR staff. Answer in 2–5 sentences, then cite the policy section.'</p>` },
     inExam: `Choose the revision that fixes the <b>specific</b> missing dimension and keeps the variation the stem says is legitimate. Reject sampling tweaks, a second rewriting call, and all-caps rules.`,
     traps: [
       { t: "Over-constraining", d: "'Exactly 5 bullets of 20 words' breaks legitimate variation." },
-      { t: "Sampling as a fix", d: "Temperature changes don't add missing specification. Recent models and API versions also reject sampling parameters." },
-      { t: "Post-processing patch", d: "A second LLM to clean up outputs doubles cost instead of fixing the prompt." }
+      { t: "Sampling as a fix", d: "Temperature changes don't add missing specification. On every current model (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2), a non-default temperature, top_p or top_k returns a 400 error, and API version 2026-10-21 removes them." },
+      { t: "Post-processing patch", d: "A second LLM to clean up outputs doubles cost instead of fixing the prompt." },
+      { t: "Policy restated in every user turn", d: "Standing rules belong in the system prompt, where they are consistent and cacheable." },
+      { t: "Mandatory fields with no escape hatch", d: "Forcing a value for every field makes the model invent data. Allow null or 'not found' and say when to use it." },
+      { t: "Prompt as the only guardrail", d: "Instructions are probabilistic. Sensitive workflows also need programmatic input and output validation." }
     ],
     rules: [
       ["Inconsistent format", "Specify structure (sections or schema); use structured outputs for machine consumers"],
       ["Off-scope answers", "State scope plus out-of-scope behavior, with the reason"],
-      ["Length must vary with input", "Guide length by complexity, not a fixed count"]
+      ["Length must vary with input", "Guide length by complexity, not a fixed count"],
+      ["Model invents values for fields the document lacks", "Allow null / 'not found' explicitly, and ground answers in quoted source text"],
+      ["Untrusted text mixed with instructions", "Wrap each content type in its own XML tag"],
+      ["Older prompt full of CRITICAL/MUST now over-triggers", "Soften the language and explain the reason instead"]
     ],
     terms: [
       ["Underspecification", "A prompt that leaves scope, format or behavior to the model's discretion, causing inconsistent outputs."],
       ["Over-constraint", "Specification so rigid it degrades outputs for legitimate inputs."],
-      ["Structured outputs", "API features (JSON schema output format, strict tool inputs) that guarantee schema-valid results."]
+      ["Structured outputs", "API features (JSON schema output format, strict tool inputs) that guarantee schema-valid results."],
+      ["Escape hatch", "An explicit instruction for what to do when the task can't be done honestly, such as returning null or saying the answer isn't in the sources."],
+      ["Output contract", "The format and rules every response must follow, stated in the system prompt and checked in code."]
     ],
     check: {
       q: "A product-support assistant sometimes answers competitor-product questions and sometimes refuses them; managers want consistent, helpful behavior. Best revision?",
@@ -92,6 +133,19 @@
       answer: 1,
       why: "The inconsistency comes from an unspecified out-of-scope policy. B specifies it, with a reason, and keeps the answers helpful."
     },
+    more: [
+      {
+        q: "An extraction prompt requires all 12 schema fields. When an invoice lacks a PO number, Claude fills in a plausible-looking one. Which revision fixes this at the source?",
+        options: [
+          "Add 'NEVER INVENT DATA' in bold capitals",
+          "Make the PO field nullable and tell Claude to return null when the document doesn't contain it, quoting the source text for fields it does fill",
+          "Switch to a larger model",
+          "Lower the temperature to 0"
+        ],
+        answer: 1,
+        why: "The contract forced an answer, so the model invented one. An escape hatch (nullable field, explicit rule) plus grounding removes the pressure. Shouting doesn't change the contract, a bigger model faces the same contract, and current models reject non-default temperature."
+      }
+    ],
     exercise: {
       title: "Prompt diagnosis drill",
       minutes: 20,
@@ -101,7 +155,7 @@
         ["Revise with reasons, then re-run the same inputs.", "Verify that you fixed the problem without over-constraining.", "Consistent structure, with length still varying sensibly."]
       ]
     },
-    sources: [["Build with Claude overview", "https://platform.claude.com/docs/en/build-with-claude/overview"], ["Structured outputs", "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"]]
+    sources: [["Build with Claude overview", "https://platform.claude.com/docs/en/build-with-claude/overview"], ["Structured outputs", "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"], ["Prompting best practices", "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"], ["Reduce hallucinations", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"], ["Increase output consistency", "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency"], ["Effective context engineering for AI agents", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"]]
   },
   {
     id: "2.3",
@@ -116,25 +170,40 @@
         <tr><td>Native (adaptive) thinking + effort</td><td>Multi-step reasoning errors, math, planning</td><td>Thinking tokens are billed; tune effort per route</td></tr>
         <tr><td>Prompted reasoning ('think step by step' in text)</td><td>A legacy approach on models without native thinking</td><td>On current models, prefer native thinking with effort</td></tr>
         <tr><td>Structured output (schema / strict tools)</td><td>Malformed or missing fields; parser failures</td><td>Guarantees the schema; doesn't by itself fix the reasoning</td></tr></tbody></table>` },
-      { h: "Current-model notes (Anthropic docs, Nov 2026)", html: `<ul><li>Current models use <b>adaptive thinking</b> and an <b>effort</b> control (low → max). Fixed thinking-token budgets are deprecated or removed on the newest models.</li><li>Assistant-message <b>prefill</b> is not supported on current models. Use structured outputs or instructions instead.</li></ul>` }
+      { h: "Current-model notes (Anthropic docs, Nov 2026)", html: `<ul><li>Current models use <b>adaptive thinking</b>: Claude decides when and how much to think, steered by <b>effort</b> (low → max). Adaptive thinking is always on for Fable 5.2 and Opus 5.5. Manual extended thinking (<code>budget_tokens</code>) is deprecated on Opus 4.6/Sonnet 4.6 and not accepted on later models.</li><li>Thinking tokens are billed as output and count toward <code>max_tokens</code>. At high effort and above, set a large <code>max_tokens</code>.</li><li>A prefilled final assistant turn returns a 400 error on Claude 4.6 and later models. Use structured outputs or instructions instead.</li><li>Some current models may decline a prompt that asks them to write out their reasoning (for example in <code>&lt;thinking&gt;</code> tags); on those, rely on native thinking.</li></ul>` },
+      { h: "The escalation ladder", html: `<p>Climb only as far as the failure requires, because each step adds recurring tokens:</p><ol><li><b>Clearer instructions and structure</b> (free). If rules are being ignored, fix the wording, ordering and tags first: any technique added on top of an ambiguous prompt inherits the ambiguity.</li><li><b>Few-shot examples.</b> Anthropic recommends 3–5 examples that are <b>relevant</b>, <b>diverse</b> (include edge cases and near-misses) and <b>wrapped in &lt;example&gt; tags</b>. Examples teach format and category boundaries that prose can't pin down.</li><li><b>Reasoning</b> (native thinking with effort, or prompted step-by-step where thinking is off). Use it for genuine multi-step reasoning: calculations, multi-criteria decisions, contract analysis.</li></ol>` },
+      { h: "Failure → cheapest fix", html: `<table><thead><tr><th>Symptom</th><th>Cheapest effective fix</th><th>Why not the others</th></tr></thead><tbody>
+        <tr><td>Stated rules ignored</td><td>Clearer instruction and structure</td><td>Techniques on ambiguity keep the ambiguity</td></tr>
+        <tr><td>Format drifts</td><td>Structured outputs (machine consumer) or an exact-format example</td><td>Reasoning adds tokens the task doesn't need</td></tr>
+        <tr><td>Inconsistent labels at category boundaries</td><td>Few-shot with boundary (near-miss) examples</td><td>Reasoning shows a path but not where the boundary is</td></tr>
+        <tr><td>Wrong answers on multi-step reasoning</td><td>Thinking/effort (or prompted CoT if thinking is off)</td><td>Examples show answers, not the steps</td></tr>
+        <tr><td>Any of the above</td><td>Never 'upgrade the model' first</td><td>It fixes none of them, at the highest recurring cost</td></tr></tbody></table>` },
+      { h: "When prompted reasoning still makes sense", html: `<p>Use prompted chain-of-thought when the reasoning must be <b>visible and auditable in the response</b> or thinking is turned off for cost. Put the reasoning and the answer in separate tags (for example <code>&lt;answer&gt;</code>) so downstream parsing still works. The docs also note that a general instruction like 'think thoroughly' often beats a hand-written step list.</p>` }
     ],
     example: { title: "Worked example", html: `<p>Invoice extraction returns valid content but sometimes misses fields and sometimes emits malformed JSON. The failure is format, not reasoning, so use <b>structured outputs</b> with a schema. Adding thinking would cost tokens and fix nothing.</p>` },
     inExam: `Diagnose first. Is it a <i>format</i> failure (structured output or few-shot), a <i>reasoning</i> failure (thinking or effort), or a <i>specification</i> failure (a better instruction)? Don't pay for reasoning on extraction.`,
     traps: [
       { t: "Thinking for format problems", d: "More reasoning doesn't guarantee valid JSON." },
       { t: "Prefill on current models", d: "It's rejected. Use structured outputs." },
-      { t: "Homogeneous few-shot", d: "All-similar examples make the model copy surface features." }
+      { t: "Homogeneous few-shot", d: "All-similar examples make the model copy surface features." },
+      { t: "Few-shot for a reasoning failure", d: "Examples of finished answers don't teach the steps. Use thinking or effort." },
+      { t: "Reasoning without separating the answer", d: "If prompted CoT is used, keep the final answer in its own tag so parsers don't break." },
+      { t: "Prompting old tricks on new models", d: "Prefill, budget_tokens and sampling parameters return 400 errors on current models." }
     ],
     rules: [
       ["Malformed or missing fields", "Structured outputs (schema or strict tool)"],
       ["Style or format drift on judgment tasks", "Few-shot with diverse examples"],
       ["Multi-step reasoning errors", "Adaptive thinking with an appropriate effort"],
-      ["Simple task, already working", "Zero-shot; don't add tokens"]
+      ["Simple task, already working", "Zero-shot; don't add tokens"],
+      ["Classification wobbles on near-identical cases", "Few-shot with near-miss boundary examples"],
+      ["Reasoning must be auditable in the response body", "Prompted reasoning in tags, answer in a separate tag"]
     ],
     terms: [
       ["Few-shot prompting", "Including worked input→output examples to steer format and judgment."],
       ["Adaptive thinking", "Native model reasoning whose depth Claude decides, controlled through the effort level."],
-      ["Effort", "A request setting (low, medium, high, xhigh, max) that trades thoroughness against token spend and latency."]
+      ["Effort", "A request setting (low, medium, high, xhigh, max) that trades thoroughness against token spend and latency."],
+      ["Escalation ladder", "Instructions → examples → reasoning, climbed only as far as the observed failure requires."],
+      ["Near-miss example", "An example that looks like one class but belongs to another, used to teach a boundary."]
     ],
     check: {
       q: "A ticket classifier assigns correct categories but writes the label with varying casing and extra commentary, breaking routing. Cheapest fix?",
@@ -142,6 +211,19 @@
       answer: 1,
       why: "The reasoning is right; only the format varies. An enum-constrained structured output fixes it at minimal cost."
     },
+    more: [
+      {
+        q: "A bank's assistant computes multi-month fee refunds (fee × months, minus any earlier partial refund). Totals are often wrong, though the layout is fine. Staff must be able to check the arithmetic. Best fix?",
+        options: [
+          "Add five examples of correct final totals",
+          "Ask for the calculation steps in a reasoning tag and the total in a separate answer tag (or rely on thinking if visible steps aren't needed)",
+          "Use structured outputs with a numeric total field",
+          "Move to Fable 5.2"
+        ],
+        answer: 1,
+        why: "It's a multi-step reasoning failure, and the stem needs auditable steps, so prompted reasoning with a separate answer tag fits. Examples of totals don't teach the steps, a schema only fixes format, and a bigger model is the costliest non-diagnostic move."
+      }
+    ],
     exercise: {
       title: "Technique ladder",
       minutes: 20,
@@ -151,7 +233,7 @@
         ["Record the token delta.", "The objective says 'without unnecessary token cost'.", "Tokens per call before and after."]
       ]
     },
-    sources: [["Adaptive thinking", "https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking"], ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"], ["Structured outputs", "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"]]
+    sources: [["Adaptive thinking", "https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking"], ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"], ["Structured outputs", "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"], ["Building with thinking", "https://platform.claude.com/docs/en/build-with-claude/thinking"], ["Prompting best practices", "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"]]
   },
   {
     id: "2.4",
@@ -162,25 +244,37 @@
     know: [
       { h: "Doing the arithmetic", html: `<p><b>Monthly input cost ≈ Σ(tokens per component × calls) × price</b>, with cached reads billed at a fraction of base input. A 20k-token system prompt × 1M calls is 20B tokens. Cached reads at about 0.1× base turn that into the cost of roughly 2B.</p>` },
       { h: "Where tokens hide", html: `<ul><li><b>Tool definitions:</b> dozens of schemas on every call. Use tool search / deferred loading.</li><li><b>Retrieval:</b> top-k too high, or overlapping chunks. Tune k, rerank, deduplicate.</li><li><b>History:</b> stale tool outputs in long loops. Use context editing or compaction.</li><li><b>Boilerplate:</b> repeated policy text. Move it to a cached prefix or a Skill loaded on demand.</li></ul>` },
-      { h: "What not to cut", html: `<p>Instructions, examples and data the task actually uses. 'Shorten the system prompt by 50%' without checking evals risks the quality floor. The objective says <b>without loss of task-relevant information</b>.</p>` }
+      { h: "What not to cut", html: `<p>Instructions, examples and data the task actually uses. 'Shorten the system prompt by 50%' without checking evals risks the quality floor. The objective says <b>without loss of task-relevant information</b>.</p>` },
+      { h: "What fills the window", html: `<p>Everything Claude sees on a turn counts: the system prompt, the whole message history (including tool results, images and documents), tool definitions, and the output it generates, including thinking. The whole history is resent every turn, so a 50k-token conversation over 20 turns bills about 1M input tokens. At volume this 'replay bill' can outweigh the model choice.</p>` },
+      { h: "Context rot: bigger isn't better", html: `<p>Anthropic's context-window docs: as token count grows, accuracy and recall degrade, a phenomenon called <b>context rot</b>, so what you put in context matters as much as how much fits. All current models have a 1M-token window, but loading a whole library into it lowers quality, raises cost on every call and adds latency. Aim for the smallest set of high-signal tokens that gets the job done.</p>` },
+      { h: "Measure before you cut", html: `<ul><li>The <code>usage</code> block on every response reports input, output, cache-write and cache-read tokens.</li><li>The token counting endpoint estimates a request before you send it (an estimate, with its own rate limits).</li><li>Overflow: on Claude 4.5 and later models, a request whose input plus <code>max_tokens</code> exceeds the window is accepted, and generation stops with <code>stop_reason: "model_context_window_exceeded"</code> if it hits the limit. Alert on it.</li></ul>` },
+      { h: "The toolkit, and what caching does not do", html: `<ul><li><b>Curate:</b> send the fields a question needs, not the whole record.</li><li><b>Retrieve:</b> when the corpus is bigger than a sensible context, fetch only the relevant passages (Domain 3).</li><li><b>Compact</b> long conversations and <b>edit</b> stale tool results (lesson 2.6).</li><li><b>Defer</b> tool definitions with tool search; keep output contracts tight.</li><li><b>Caching doesn't free window space.</b> The docs are explicit: cached prefixes still occupy the context window. Caching changes the price of those tokens, not whether they count.</li><li><b>Truncation isn't optimization.</b> Cutting to a fixed length by position silently drops whatever was at the end; curation selects by relevance.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>Per call: 6k system prompt (identical), 15k tool schemas (40 tools, 3 used on average), 8k retrieved (top-20), 2k question. Plan: cache the system prompt, defer most tool schemas via tool search, and rerank to top-5. Relevant information stays and per-call billed input drops sharply.</p>` },
     inExam: `Find the largest component that repeats (cache it) or isn't used (defer or trim it). Answers that cut relevant content or switch models before fixing composition are usually distractors.`,
     traps: [
       { t: "Cutting relevant instructions", d: "Saving tokens by deleting what the task depends on breaks the quality floor." },
       { t: "Caching volatile content", d: "Content that changes on every request can't be cached." },
-      { t: "Ignoring call volume", d: "A small per-call saving multiplied by millions of calls can be the biggest lever." }
+      { t: "Ignoring call volume", d: "A small per-call saving multiplied by millions of calls can be the biggest lever." },
+      { t: "Caching to make room", d: "Cached tokens still count toward the context window. Use curation, compaction or context editing to make room." },
+      { t: "Moving to a bigger window and loading more", d: "Context rot lowers accuracy as context grows, and every extra token is billed on every call." },
+      { t: "Fixed-length truncation", d: "Cutting by position loses the later sections without any signal. Select by relevance instead." }
     ],
     rules: [
       ["Large identical prefix on every call", "Prompt caching"],
       ["Many tools, few used per call", "Tool search with deferred loading"],
       ["Retrieved context mostly unused", "Lower top-k, add reranking"],
-      ["Long loop with stale tool outputs", "Context editing or compaction"]
+      ["Long loop with stale tool outputs", "Context editing or compaction"],
+      ["Requests approach the window limit", "Curate, compact or edit context; caching won't help"],
+      ["Quality falls as conversations get long", "Context rot: trim, compact, or retrieve instead of loading more"],
+      ["Need a pre-send size check", "Token counting endpoint"]
     ],
     terms: [
       ["Context composition", "The breakdown of a request's input: system, tools, retrieved content, history, question."],
       ["Token economics", "Analysis of token volume × call count × price to find where spend concentrates."],
-      ["Deferred loading", "Marking tools to load only when found via tool search, instead of sending every schema up front."]
+      ["Deferred loading", "Marking tools to load only when found via tool search, instead of sending every schema up front."],
+      ["Context rot", "Anthropic's term for accuracy and recall degrading as the token count in context grows."],
+      ["Replay bill", "The cost of resending the full history on every turn of a conversation."]
     ],
     check: {
       q: "An agent sends 30k tokens of tool definitions per call but uses about 2 tools per task; the system prompt is 4k and identical. Biggest reduction without losing task information?",
@@ -188,6 +282,19 @@
       answer: 1,
       why: "The largest unused component is the tool schemas. Deferring them keeps every capability available while loading only what's needed. A may remove needed tools, and C and D risk quality."
     },
+    more: [
+      {
+        q: "A claims assistant's long sessions hit the context limit. A developer proposes enabling prompt caching on the policy documents to make room. What's the right response?",
+        options: [
+          "Agree: cached tokens don't count toward the window",
+          "Disagree: cached prefixes still occupy the window. Use compaction for the long history and send only the policy sections each question needs",
+          "Agree, but use the 1-hour TTL",
+          "Switch to a model with a larger window"
+        ],
+        answer: 1,
+        why: "The context-window docs say cached prefixes still occupy the window; caching changes price, not size. Compaction and curation reduce what's in the window. All current models already have a 1M window."
+      }
+    ],
     exercise: {
       title: "Token budget audit",
       minutes: 20,
@@ -197,7 +304,7 @@
         ["Apply cache, defer or trim to the top two, then re-run evals.", "Keep the quality floor.", "A token reduction with an unchanged eval score."]
       ]
     },
-    sources: [["Token counting", "https://platform.claude.com/docs/en/build-with-claude/token-counting"], ["Tool search tool", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool"]]
+    sources: [["Token counting", "https://platform.claude.com/docs/en/build-with-claude/token-counting"], ["Tool search tool", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool"], ["Context windows", "https://platform.claude.com/docs/en/build-with-claude/context-windows"], ["Effective context engineering for AI agents", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"]]
   },
   {
     id: "2.5",
@@ -206,10 +313,20 @@
     objective: "Applying cache breakpoints and modular or Skill-based packaging to a repeated prompt sequence so that stable content precedes dynamic content and reuse is maximized across the stated call pattern.",
     intro: `Prompt caching is a <b>prefix match</b>. Everything up to a breakpoint must be byte-identical to an earlier request for a cache hit. Get the order right and put the breakpoints in the right places; for content that should load only when relevant, use modular prompts or Skills.`,
     know: [
-      { h: "Caching rules (Claude API docs)", html: `<ul><li>Render order: <b>tools → system → messages</b>. A change anywhere invalidates everything after it.</li><li>Up to <b>4 breakpoints</b> per request (automatic caching uses one).</li><li>TTL: <b>5 minutes</b> by default (write ≈ 1.25× base input) or <b>1 hour</b> (write ≈ 2×). Reads ≈ 0.1× base, lower on some newest models. A read refreshes the TTL.</li><li>Minimum cacheable prefix depends on the model (roughly 512–4,096 tokens). Shorter prefixes silently don't cache.</li><li>Verify with <code>cache_read_input_tokens</code> / <code>cache_creation_input_tokens</code>.</li></ul>` },
+      { h: "Caching rules (Claude API docs)", html: `<ul><li>Render order: <b>tools → system → messages</b>. A change anywhere invalidates everything after it.</li><li>Up to <b>4 breakpoints</b> per request (automatic caching uses one).</li><li>TTL: <b>5 minutes</b> by default (write ≈ 1.25× base input) or <b>1 hour</b> (write ≈ 2×). Reads 0.1× base on most models; 0.05× on Opus 5.5 and Sonnet 5.5; 0.025× on Fable 5.x. A read refreshes the TTL.</li><li>Minimum cacheable prefix depends on the model (roughly 512–4,096 tokens). Shorter prefixes silently don't cache.</li><li>Verify with <code>cache_read_input_tokens</code> / <code>cache_creation_input_tokens</code>.</li></ul>` },
       { h: "Ordering for reuse", html: `<ol><li>Tool definitions: deterministic, identical order every time.</li><li>System prompt: frozen; no timestamps, user names or request IDs.</li><li>Large reference documents.</li><li>Conversation history (an automatic or last breakpoint moves forward as it grows).</li><li>The volatile question or per-request data <b>after</b> the last breakpoint.</li></ol>` },
       { h: "Choosing a TTL", html: `<p>Requests sharing a prefix less than 5 minutes apart keep the 5-minute cache warm for free. Use 1 hour only for gaps of 5–60 minutes, where its higher write cost pays off.</p>` },
-      { h: "Modular and Skill packaging", html: `<p>Instead of one huge prompt with every procedure, keep a small, stable core and package procedures as <b>Skills</b>: only names and descriptions sit in context, and full instructions load when relevant. The core stays cacheable and procedures are reusable across agents and teams.</p>` }
+      { h: "Modular and Skill packaging", html: `<p>Instead of one huge prompt with every procedure, keep a small, stable core and package procedures as <b>Skills</b>: only names and descriptions sit in context, and full instructions load when relevant. The core stays cacheable and procedures are reusable across agents and teams.</p>` },
+      { h: "Rules that break caches in practice", html: `<ul><li><b>Order is tools → system → messages.</b> A change at one level invalidates that level and everything after it. Changing a <b>tool definition</b> invalidates the whole cache. Changing <b>effort</b>, thinking settings or fast-mode speed mid-session can also invalidate cached content.</li><li><b>The 20-block lookback.</b> At each breakpoint the system checks back at most 20 content blocks for an earlier cache entry. If a growing conversation adds more than 20 blocks between writes, the lookback misses and you pay for a fresh write. Add a second breakpoint closer to the earlier position.</li><li><b>Writes happen only at breakpoints.</b> Put <code>cache_control</code> on the last block that stays the same across requests, not on a block after a changing timestamp.</li><li><b>Too-short prefixes</b> are processed uncached with <b>no error</b> (512 tokens minimum on the current models; up to 4,096 on some older ones). Check <code>cache_read_input_tokens</code> in <code>usage</code>.</li><li><b>Automatic caching</b>: one top-level <code>cache_control</code> moves the breakpoint forward as a conversation grows. It uses one of the 4 breakpoint slots and isn't available on Bedrock's <code>bedrock-runtime</code> endpoint.</li></ul>` },
+      { h: "Three reuse mechanisms, three questions", html: `<table><thead><tr><th>Mechanism</th><th>Answers</th><th>Put here</th></tr></thead><tbody>
+        <tr><td>Prompt caching</td><td>'This prefix repeats on every call. How do I stop paying full price for it?'</td><td>Standing policy, tool definitions, long reference text, few-shot examples</td></tr>
+        <tr><td>Modular prompts</td><td>'Ten features each keep their own copy of the same policy. How do I keep them in sync?'</td><td>Shared, versioned sections assembled per feature; shared sections first so they also form a common cached prefix</td></tr>
+        <tr><td>Agent Skills</td><td>'A long procedure is needed only sometimes. How do I avoid paying for it on every call?'</td><td>On-demand expertise and multi-file procedures</td></tr></tbody></table>` },
+      { h: "How Skills load (progressive disclosure)", html: `<table><thead><tr><th>Level</th><th>When it loads</th><th>Cost</th></tr></thead><tbody>
+        <tr><td>1. Metadata (<code>name</code>, <code>description</code> from YAML frontmatter)</td><td>Always, at startup</td><td>About 100 tokens per Skill</td></tr>
+        <tr><td>2. <code>SKILL.md</code> body</td><td>When the request matches the description</td><td>Under 5k tokens</td></tr>
+        <tr><td>3. Bundled files and scripts</td><td>Only when read or run</td><td>Nothing until used; scripts run and only their output enters context</td></tr></tbody></table><p>The <code>description</code> is the trigger, so it must say what the Skill does <b>and when to use it</b>. On the Messages API, Skills run inside the <b>code execution tool's</b> container. Custom Skills <b>don't sync across surfaces</b> (Claude API, claude.ai, Claude Code); API Skills are shared workspace-wide.</p>` },
+      { h: "Do the cache arithmetic", html: `<p>Writes cost 1.25× base input (5-minute TTL) or 2× (1-hour); reads are a small fraction of base. Each read refreshes the TTL for free, so steady traffic keeps a cache warm indefinitely. For rare traffic that arrives after the TTL expires, you pay the write premium every time and never read, so 'cache everything' isn't automatically right. Anthropic's cost guide found caching was usually the single largest cost lever in its measurements.</p>` }
     ],
     example: { title: "Worked example", html: `<p>A legal agent's system prompt starts with 'Matter: {matter_id}', followed by 25k tokens of firm style guide. The hit rate is 0%. Fix: move the matter ID after the style guide (into the user turn), and set the breakpoint after the style guide. The 25k tokens then become a cache hit on every call for that firm.</p>` },
     inExam: `Find the <b>first byte that varies</b>. Everything before it is cacheable, nothing after it is. More breakpoints or a longer TTL never fixes a varying prefix.`,
@@ -217,19 +334,28 @@
       { t: "Timestamp at the top", d: "It invalidates the whole prefix on every request." },
       { t: "Per-request tool lists", d: "Tools render first, so changing them invalidates everything." },
       { t: "TTL as a fix", d: "A longer TTL can't help a prefix that changes on every request." },
-      { t: "Unsorted JSON", d: "Non-deterministic serialization silently breaks byte-equality." }
+      { t: "Unsorted JSON", d: "Non-deterministic serialization silently breaks byte-equality." },
+      { t: "Caching sporadic traffic", d: "If requests arrive further apart than the TTL, every call pays the write premium and never gets a read." },
+      { t: "Tool list that changes per request", d: "Tools sit first in the cache order, so changing a tool definition invalidates everything after it." },
+      { t: "Breakpoint after the volatile block", d: "Writes only happen at breakpoints. Put cache_control on the last stable block, not on a block that follows a timestamp." }
     ],
     rules: [
       ["Hit rate near 0% with a big static prompt", "Find the first volatile byte and move it after the breakpoint"],
       ["Tools vary per request", "A deterministic full list, or tool search (which appends rather than swaps)"],
       ["Gap between requests of 5–60 min", "1-hour TTL"],
-      ["Procedures needed only sometimes", "Package as Skills; keep the core prompt stable"]
+      ["Procedures needed only sometimes", "Package as Skills; keep the core prompt stable"],
+      ["Long conversation, hit rate drops after many turns", "Add a second breakpoint; the lookback window is 20 blocks"],
+      ["Rarely needed long procedure in every prompt", "Move it to a Skill (loads only when triggered)"],
+      ["Same policy copied into many feature prompts", "Modular prompt library with shared sections first"]
     ],
     terms: [
       ["Cache breakpoint", "A cache_control marker. Content up to it is cached for reuse by identical prefixes."],
       ["TTL", "Cache lifetime: 5 minutes by default or 1 hour, refreshed on each read."],
       ["Prefix match", "Caching rule: a hit requires byte-identical content from the start of the request up to the breakpoint."],
-      ["Silent invalidator", "Something that varies per request without anyone noticing (timestamp, unsorted JSON, tool set), causing cache misses."]
+      ["Silent invalidator", "Something that varies per request without anyone noticing (timestamp, unsorted JSON, tool set), causing cache misses."],
+      ["Lookback window", "The 20 content blocks the cache checks backwards from a breakpoint to find an earlier cache entry."],
+      ["Automatic caching", "A single top-level cache_control that places the breakpoint on the last cacheable block and moves it forward as the conversation grows."],
+      ["Progressive disclosure", "Skills' three-level loading: metadata always, SKILL.md when triggered, bundled files only when used."]
     ],
     check: {
       q: "Requests are built as: system prompt 'Today is {date}. {12k policy}' then tools (static) then messages. Hit rate is low within a single day. Best fix?",
@@ -237,6 +363,19 @@
       answer: 1,
       why: "The date sits before the policy, so the 12k policy can't match across days. Moving the date after the breakpoint keeps the prefix stable. Tools already render first and are static. Within a day the date doesn't change, so the low hit rate within a day likely comes from requests that are more than 5 minutes apart. Check that too."
     },
+    more: [
+      {
+        q: "An agent caches its system prompt, but every few requests the team adds or removes a tool depending on the user's plan. Cache hit rate is near zero. Most likely cause?",
+        options: [
+          "The system prompt is below the minimum cacheable length",
+          "Tool definitions come first in the cache order, so changing them invalidates the system and message caches too",
+          "The TTL is too short",
+          "There are more than 4 breakpoints"
+        ],
+        answer: 1,
+        why: "The cache order is tools → system → messages. Changing a tool definition invalidates the whole cache. Keep the tool list stable (or use tool search / deferred loading) so the prefix doesn't change."
+      }
+    ],
     exercise: {
       title: "Cache audit",
       minutes: 20,
@@ -246,7 +385,7 @@
         ["Reorder so that field follows the breakpoint, then re-measure.", "Stable before dynamic.", "A higher cache_read share."]
       ]
     },
-    sources: [["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"], ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"]]
+    sources: [["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"], ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"], ["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"], ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"], ["Optimizing for cost and intelligence", "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence"]]
   },
   {
     id: "2.6",
@@ -257,30 +396,41 @@
     know: [
       { h: "Lifecycle tools (Claude API)", html: `<table><thead><tr><th>Tool</th><th>What it does</th><th>Use when</th></tr></thead><tbody>
         <tr><td><b>Context editing</b></td><td>Clears old tool results (and optionally thinking blocks) from the conversation</td><td>Tool-heavy loops whose old outputs are no longer needed</td></tr>
-        <tr><td><b>Compaction</b></td><td>The server summarizes earlier context when it nears a threshold</td><td>Very long conversations that need a running summary to continue</td></tr>
-        <tr><td><b>Memory tool</b></td><td>File-based memory the agent reads and writes, persisting across sessions and context resets (you host the storage)</td><td>Knowledge or decisions needed tomorrow or by other sessions</td></tr></tbody></table>` },
+        <tr><td><b>Compaction</b> (beta)</td><td>Claude writes a summary on the server that replaces older turns. <b>On demand</b> (you request it, can run in the background) or <b>at a token threshold</b> (the API compacts when input reaches your trigger). The docs say to use on-demand wherever it is available.</td><td>Very long conversations and agent sessions. Anthropic's docs call server-side compaction the primary strategy for most long-running contexts.</td></tr>
+        <tr><td><b>Memory tool</b></td><td>File-based memory under <code>/memories</code> that Claude reads and writes through tool calls. It runs <b>client-side</b>: your application executes each operation against storage you control (and must reject paths outside <code>/memories</code>).</td><td>Knowledge or decisions needed tomorrow or by other sessions</td></tr></tbody></table>` },
       { h: "Effort allocation", html: `<ul><li>Effort levels: <b>low, medium, high, xhigh, max</b>, set per request.</li><li>Use low for subagents doing simple reads, classification or chat; high or xhigh for coding and long-horizon agentic steps; max only where measurement shows headroom.</li><li>Lower effort means fewer, more consolidated tool calls and shorter turns, which lowers latency.</li><li>Judge by cost per <b>completed task</b>: a cheap step that causes retries isn't cheaper.</li></ul>` },
-      { h: "Session-length thinking", html: `<p>For a stated session length (hours, hundreds of tool calls), plan for context editing or compaction <i>within</i> the session and memory <i>across</i> sessions. Loading everything up front makes degradation worse.</p>` }
+      { h: "Session-length thinking", html: `<p>For a stated session length (hours, hundreds of tool calls), plan for context editing or compaction <i>within</i> the session and memory <i>across</i> sessions. Loading everything up front makes degradation worse.</p>` },
+      { h: "Context editing in detail", html: `<p>Context editing (beta) runs server-side before the prompt reaches Claude. Two strategies can be configured independently: <b>tool result clearing</b> (drop old tool outputs once a threshold is reached, leaving placeholders) and <b>thinking block clearing</b> (drop thinking from earlier turns, optionally keeping the most recent). Use it when you need fine-grained control over <i>what</i> is cleared; use compaction when you need the meaning of the earlier turns kept as a summary.</p>` },
+      { h: "Effort per route", html: `<ul><li>Defaults: medium on Opus 5.5 and Haiku 5.5, high on Sonnet 5.5 and Fable 5.2. A request that omits effort on Opus 5.5 runs one level lower than the same request did on Opus 5.</li><li>On Haiku 5.5, the docs suggest starting at medium for most work, including agentic coding; on Fable 5.2, start at high and step up to xhigh only where you measured a gain.</li><li>Changing effort mid-session can invalidate the cache, so test effort levels in separate sessions.</li><li>At high effort and above, raise <code>max_tokens</code>: it caps thinking plus response.</li></ul>` },
+      { h: "Layering the four patterns", html: `<p>Claude Academy's Platform 101 lesson on context management describes four patterns that production agents usually combine: <b>just-in-time context</b> (load only what's needed now and let tools fetch the rest), <b>server-side compaction</b>, <b>prompt caching</b> for the stable parts, and the <b>memory tool</b> for what must survive between sessions. Claude Managed Agents turn caching and compaction on by default.</p>` }
     ],
     example: { title: "Worked example", html: `<p>A data-migration agent runs for 8 hours. Its middle phase reads thousands of rows of tool output it never needs again, and on day 2 it should resume where it stopped. Use context editing for the stale results, the memory tool for a progress log and decisions, high effort on planning steps, and low effort on the subagent that validates rows.</p>` },
     inExam: `Stale outputs within a session → <b>editing</b>. A conversation too long to continue → <b>compaction</b>. Continuity across sessions → <b>memory</b>. Use effort per route, not max everywhere.`,
     traps: [
       { t: "Bigger context instead of lifecycle", d: "Loading more makes degradation worse in long sessions." },
       { t: "Max effort everywhere", d: "It multiplies cost and latency without fixing context clutter." },
-      { t: "Restarting often", d: "Throws away continuity and causes contradictions." }
+      { t: "Restarting often", d: "Throws away continuity and causes contradictions." },
+      { t: "Memory tool as hosted storage", d: "The memory tool is client-side: your application stores and serves the files. Plan retention, access control and path validation yourself." },
+      { t: "Context editing to keep meaning", d: "Clearing drops content. If later steps need the gist of earlier turns, compaction (a summary) fits better." }
     ],
     rules: [
       ["Stale tool outputs crowd the window", "Context editing"],
       ["Conversation will exceed the window", "Compaction"],
       ["Must remember across sessions", "Memory tool"],
       ["Simple subagent or chat route", "Low or medium effort"],
-      ["Complex planning or coding step", "High or xhigh effort"]
+      ["Complex planning or coding step", "High or xhigh effort"],
+      ["Long session, earlier turns still matter in summary form", "Compaction (on demand where available)"],
+      ["Old raw tool outputs no longer needed", "Context editing: tool result clearing"],
+      ["Agent must resume tomorrow", "Memory tool (client-side storage)"]
     ],
     terms: [
       ["Context editing", "A server-side strategy that clears old tool results or thinking blocks from the conversation before the model sees it."],
       ["Compaction", "Server-side summarization of earlier context near a token threshold so long conversations can continue."],
       ["Memory tool", "A tool that lets Claude store and retrieve files in a memory directory you host, persisting across sessions."],
-      ["Cost per completed task", "Total spend divided by successfully finished tasks. The right lens for effort tuning."]
+      ["Cost per completed task", "Total spend divided by successfully finished tasks. The right lens for effort tuning."],
+      ["Compaction on demand", "Your application asks for a server-written summary and swaps it in for the older turns."],
+      ["Threshold compaction", "The API compacts automatically when input tokens reach a trigger you set."],
+      ["Just-in-time context", "Loading only what the current step needs and letting tools fetch more when asked."]
     ],
     check: {
       q: "A support agent handles long chats (several hundred turns over days) and must remember each customer's past resolutions across separate chats. Which pair?",
@@ -288,6 +438,19 @@
       answer: 1,
       why: "Long single chats need summarization to continue (compaction). Knowledge across separate chats needs persistence (memory)."
     },
+    more: [
+      {
+        q: "An agent built on Opus 5 is migrated to Opus 5.5 with the same requests (effort not set). Reviewers say plans got shallower on the hardest tasks, while simple tasks are fine. First thing to check?",
+        options: [
+          "Whether compaction is enabled",
+          "The effort level: Opus 5.5 defaults to medium while Opus 5 defaulted to high, so set effort explicitly for the planning route",
+          "Whether the memory tool is storing plans",
+          "The cache hit rate"
+        ],
+        answer: 1,
+        why: "The effort docs note that a request omitting effort runs one level lower on Opus 5.5 (default medium) than on Opus 5 (default high). Set effort per route and re-run evals."
+      }
+    ],
     exercise: {
       title: "Lifecycle plan",
       minutes: 15,
@@ -297,6 +460,6 @@
         ["Assign effort per route (planner, workers, validators).", "Allocate effort; don't set it globally.", "An effort level per route."]
       ]
     },
-    sources: [["Context editing", "https://platform.claude.com/docs/en/build-with-claude/context-editing"], ["Compaction", "https://platform.claude.com/docs/en/build-with-claude/compaction"], ["Memory tool", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool"], ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"]]
+    sources: [["Context editing", "https://platform.claude.com/docs/en/build-with-claude/context-editing"], ["Compaction", "https://platform.claude.com/docs/en/build-with-claude/compaction"], ["Memory tool", "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool"], ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"], ["Context editing", "https://platform.claude.com/docs/en/build-with-claude/context-editing"], ["Compaction overview", "https://platform.claude.com/docs/en/build-with-claude/compaction"], ["Claude Academy: Context management (Claude Platform 101)", "https://academy.claude.com/courses/claude-platform-101/context-management"]]
   }
 );

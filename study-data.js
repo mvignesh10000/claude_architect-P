@@ -19,10 +19,10 @@ window.EXAM_FACTS = {
   scoreReport: "Pass/fail with a scaled score, plus percent-correct by domain (domain percentages do not decide pass/fail)."
 };
 
-// v1.0 weights are as reported by third-party study site aicertguides.com (Exam Guide v1.0, July 2026);
+// v1.0 weights are from the official Exam Guide v1.0 (July 2026);
 // v1.1 weights are from the official v1.1 guide.
 window.WEIGHT_CHANGES = {
-  v10: { items: "63", source: "Exam Guide v1.0 (July 2026), as reported by aicertguides.com" },
+  v10: { items: "63", source: "Official Exam Guide v1.0 (July 2026)" },
   v11: { items: "70 (60 scored)", source: "Official Exam Guide v1.1 (Dec 7, 2026)" },
   rows: [
     { domain: 1, v10: 17, v11: 18 },
@@ -137,13 +137,13 @@ window.DOMAINS = [
       },
       {
         front: "Deployment surfaces: Anthropic API vs. Bedrock / Vertex AI / Foundry",
-        back: "The <b>Anthropic API</b> gets new features first. <b>Cloud marketplace surfaces</b> keep inference inside a cloud boundary where the firm already holds attestations, uses its commitments and IAM, but features can lag the first-party API.",
+        back: "The <b>Anthropic API</b> gets new features first. <b>Cloud surfaces</b> (Bedrock, Vertex AI / Claude Models on Google Cloud, Foundry) keep inference inside a cloud boundary where the firm already holds attestations and uses its commitments and IAM, but feature availability can differ from the first-party API, and Bedrock and Google-managed Vertex set their own model retirement dates.",
         tip: "Zero-data-retention governs how long data is kept, not where it is processed. ZDR never satisfies a residency obligation (official sample item 1)."
       },
       {
         front: "Agent runtimes: who owns the loop, state and sandbox?",
         back: "<b>Messages API loop</b>: you own the loop, state and tools.<br><b>Agent SDK / headless Claude Code</b>: Claude Code's harness and built-in tools, hosted on your infrastructure.<br><b>Claude Managed Agents</b>: Anthropic runs the loop and a per-session sandbox container, with versioned agent configs.",
-        tip: "Per Anthropic's developer docs (Nov 2026), Managed Agents is not offered on Bedrock, Vertex or Foundry and is not currently ZDR or HIPAA-BAA eligible. Check the current status, but expect 'hosted runtime plus a residency constraint' to mean a trade-off."
+        tip: "Per Anthropic's developer docs (Dec 2026), Managed Agents (beta) runs on the Claude API, Amazon Bedrock, Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed), but not on Microsoft Foundry or Google-managed Vertex AI. It is not ZDR-eligible (except self-hosted under Legacy ZDR) and not HIPAA-eligible. Expect 'hosted runtime plus a residency or compliance constraint' to mean a trade-off."
       },
       {
         front: "Value-based decisions",

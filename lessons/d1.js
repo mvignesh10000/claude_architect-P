@@ -12,24 +12,43 @@
         <tr><td>Stakes</td><td>What does an error cost: money, safety, legal exposure, reputation?</td><td>Low → Claude; high → human or collaborative</td></tr>
         <tr><td>Accountability</td><td>Must a named person answer for this decision (regulation, policy, contract)?</td><td>Yes → the human decides, and Claude prepares the evidence</td></tr></tbody></table>` },
       { h: "The three buckets", html: `<ul><li><b>Claude (autonomous):</b> reversible, low-stakes, high-volume work such as reading, extracting, classifying, matching, drafting internal notes, or querying read-only systems.</li><li><b>Collaborative:</b> Claude drafts, a human approves or edits. Use this for external communications, recommendations and mid-stakes changes.</li><li><b>Human (retained):</b> irreversible or accountable decisions such as payments above a threshold, clinical or legal judgments, hiring decisions and production data deletion. Claude can still speed these up by preparing an evidence pack.</li></ul>` },
-      { h: "Translating the business problem", html: `<p>Before delegating, restate the problem as a measurable outcome (for example 'cut claim handling time 40% without raising reopen rate'). Then map the process, mark each step's volume and error cost, and delegate where volume is high and error cost is containable. Value comes from the steps you hand to Claude; risk is controlled by the steps you keep.</p>` }
+      { h: "Translating the business problem", html: `<p>Before delegating, restate the problem as a measurable outcome (for example 'cut claim handling time 40% without raising reopen rate'). Then map the process, mark each step's volume and error cost, and delegate where volume is high and error cost is containable. Value comes from the steps you hand to Claude; risk is controlled by the steps you keep.</p>` },
+      { h: "Problem first: job, constraints, success criterion", html: `<p>Before choosing any pattern or model, pin down three things:</p><ol><li><b>The job to be done:</b> who does the work today, how long it takes, what it costs, where it goes wrong. 'AI for the control room' is not a job; 'summarizing shift reports, which takes most of each supervisor's day' is.</li><li><b>The constraint set:</b> latency tolerance, cost ceiling, accuracy floor, acceptable risk, data sensitivity, regulation. Constraints eliminate architectures: a strict latency SLA rules out long sequential chains; an audit requirement rules out unpredictable agent paths.</li><li><b>The success criterion:</b> a metric, a baseline and a target, written before the build. Anthropic's 'Define success criteria' guide asks for criteria that are specific, measurable, achievable and relevant (for example task fidelity, consistency, latency, price).</li></ol>` },
+      { h: "The fit test: is this an LLM problem at all?", html: `<p>Claude fits work that needs language understanding, synthesis, judgment over unstructured input or flexible conversation. Where rules fully specify the task (tax calculation, fixed-schema validation, threshold checks), ordinary code is cheaper, faster, exactly correct and easier to audit. Most real systems are <b>hybrids</b>: Claude reads and extracts, code validates and calculates. Sending a rule-bound calculation through a model adds cost, latency and an error rate, and no capability.</p>` },
+      { h: "Name the task shape early", html: `<table><thead><tr><th>Task shape</th><th>Architecture implication</th><th>How you evaluate it</th></tr></thead><tbody>
+        <tr><td>Classification</td><td>Single call, constrained output</td><td>Accuracy on a labeled set</td></tr>
+        <tr><td>Extraction</td><td>Structured output + schema validation</td><td>Field-level precision and recall</td></tr>
+        <tr><td>Summarization</td><td>Single call, grounding checks</td><td>Faithfulness rubric</td></tr>
+        <tr><td>Generation</td><td>Draft-for-review, tone constraints</td><td>Rubric-graded quality</td></tr>
+        <tr><td>Conversation</td><td>Context management, session state</td><td>Multi-turn quality and safety</td></tr>
+        <tr><td>Agentic action</td><td>Tools, guardrails, observability</td><td>End-to-end task success</td></tr></tbody></table><p>An extraction problem built as a chatbot throws away the schema it naturally has.</p>` },
+      { h: "Start narrow, then widen autonomy", html: `<p>Start with the narrowest workflow that delivers measurable value (for example, drafting summaries inside the tool supervisors already use), prove it, then expand. A general-purpose assistant has no baseline to beat and no success criterion anyone can state. Claude Academy's human-agent teams course gives the same advice for delegation: give every human and agent a defined role, keep judgment calls with people, and <b>grant autonomy in proportion to demonstrated reliability</b>, expanding it deliberately.</p>` }
     ],
     example: { title: "Worked example: insurance claims intake", html: `<ol><li>Read the claim form and attachments: <b>Claude</b> (read-only, reversible).</li><li>Extract fields and check policy coverage: <b>Claude</b>, with deterministic validation of the extracted fields.</li><li>Draft the customer acknowledgement: <b>collaborative</b> at first (external send), moving to Claude once eval evidence shows quality is stable.</li><li>Approve payouts above $10k: <b>human</b> (irreversible, accountable). Claude attaches a summary of the evidence.</li></ol>` },
     inExam: `Look for the one step that is irreversible or carries accountability, and gate only that one. Answers that gate <i>every</i> step (approval fatigue, no value delivered) or <i>no</i> step (unacceptable risk) are almost always distractors.`,
     traps: [
       { t: "Delegating by model confidence", d: "Letting Claude decide when its self-reported confidence is high. Confidence is not a deterministic control and does not transfer accountability." },
       { t: "Human everywhere", d: "Keeping humans on every step looks safe, but it fails the stated business goal (cycle time, cost)." },
-      { t: "After-the-fact review for irreversible steps", d: "Reviewing an audit log later can't undo a payment or a deletion." }
+      { t: "After-the-fact review for irreversible steps", d: "Reviewing an audit log later can't undo a payment or a deletion." },
+      { t: "A general assistant when one workflow is named", d: "If the business case names one high-volume cost driver, target it directly. A broad assistant has no baseline and spreads risk." },
+      { t: "Choosing an architecture before constraints", d: "Constraints eliminate architectures. The professional order is problem → constraints → success criterion → solution shape." },
+      { t: "Model calls for rule-bound steps", d: "Payout math or fixed-schema checks belong in code: cheaper, faster and exactly correct." }
     ],
     rules: [
       ["Step is read-only or easily reversed", "Delegate to Claude, with logging"],
       ["External communication or mid-stakes change", "Collaborative: Claude drafts, human approves (relax once evals justify it)"],
-      ["Irreversible, high-stakes or legally accountable", "Human decides; Claude prepares the evidence pack"]
+      ["Irreversible, high-stakes or legally accountable", "Human decides; Claude prepares the evidence pack"],
+      ["Step fully specified by rules", "Deterministic code, not a model call"],
+      ["Business case names one measured cost driver", "A narrow workflow aimed at that driver, embedded in the existing tool"],
+      ["Collaborative step proves reliable over time", "Expand autonomy deliberately, backed by eval results"]
     ],
     terms: [
       ["Reversibility", "How cheaply and completely an action can be undone. The primary driver of where to place a human gate."],
       ["Collaborative delegation", "Claude produces a draft or recommendation and a human approves, edits or rejects it before it takes effect."],
-      ["Evidence pack", "A Claude-prepared summary of the inputs, checks and anomalies that speeds up a human's accountable decision."]
+      ["Evidence pack", "A Claude-prepared summary of the inputs, checks and anomalies that speeds up a human's accountable decision."],
+      ["Success criterion", "A metric, baseline and target agreed before building, against which the solution is judged."],
+      ["Task shape", "The kind of work (classification, extraction, summarization, generation, conversation, agentic action), which implies architecture and evaluation."],
+      ["Hybrid boundary", "The deliberate split between steps handled by deterministic code and steps handled by Claude."]
     ],
     check: {
       q: "A bank automates mortgage-document review: read documents, extract income figures, flag inconsistencies, decide loan approval, and email the decision letter. Regulators hold the credit officer accountable for approval. Which delegation is best?",
@@ -42,6 +61,19 @@
       answer: 1,
       why: "Reading, extracting and flagging are high-volume and reversible, so they go to Claude. Approval is accountable by regulation, so it stays human, made faster by the summary. The letter follows the human decision. Sampling (A) moves accountability to after the fact, C delivers almost no value, and D delegates an accountable decision to a confidence score."
     },
+    more: [
+      {
+        q: "An insurer's time-and-motion study shows 70% of claims-handler time goes on summarizing claim files and drafting settlement letters. Handlers must still approve every settlement. What should the architect propose first?",
+        options: [
+          "An autonomous agent that settles claims end to end",
+          "A general claims chatbot for any question",
+          "A summarization and letter-drafting workflow inside the existing claims tool, with handlers approving each settlement",
+          "A fine-tuned router that assigns claims to handlers"
+        ],
+        answer: 2,
+        why: "It targets the measured cost driver, keeps the accountable decision (approval) with the handler, and has a clear baseline. A breaks the approval requirement, B has no measurable target, and D doesn't address the 70%."
+      }
+    ],
     exercise: {
       title: "Delegation matrix",
       minutes: 20,
@@ -51,7 +83,7 @@
         ["Assign each step to Claude, collaborative or human, and write a one-line justification.", "Exam options differ mainly in where the gate sits.", "Exactly the irreversible or accountable steps are gated."]
       ]
     },
-    sources: [["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"]]
+    sources: [["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"], ["Define success criteria and build evaluations", "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests"], ["Building effective agents", "https://www.anthropic.com/research/building-effective-agents"], ["Claude Academy: Building effective human-agent teams", "https://academy.claude.com/courses/building-effective-human-agent-teams"]]
   },
   {
     id: "1.2",
@@ -67,24 +99,32 @@
         <tr><td>Feedback</td><td>How outcomes are captured (ratings, corrections, eval sampling) and fed back into prompts and evals. If this stage is missing, quality can't improve.</td></tr></tbody></table>` },
       { h: "Finding what fails first under load", html: `<ul><li>Multiply: <b>concurrency × calls per request</b> against each dependency's hard limit.</li><li>Fixed, shared limits fail before autoscaling ones: a third-party API quota, a legacy database's connection pool, or an org-level token-per-minute limit.</li><li>Synchronous chains add up their latencies: the slowest synchronous hop sets the p95.</li></ul>` },
       { h: "Finding what fails first under a trust condition", html: `<p>For 'a malicious user uploads a document' or 'a compromised MCP server', trace where untrusted content enters the context and which privileged tools are reachable from there. The first component to fail is the one that reads untrusted input <b>and</b> holds credentials or write access.</p>` },
-      { h: "Maintainability and access control", html: `<ul><li>Maintainability: prompts versioned like code, tools behind stable interfaces, evals in CI, and model version pinned and configurable.</li><li>Access control: enforce it at the data layer (row-level security, retrieval filters, per-user tokens), never only in the prompt.</li></ul>` }
+      { h: "Maintainability and access control", html: `<ul><li>Maintainability: prompts versioned like code, tools behind stable interfaces, evals in CI, and model version pinned and configurable.</li><li>Access control: enforce it at the data layer (row-level security, retrieval filters, per-user tokens), never only in the prompt.</li></ul>` },
+      { h: "A finer six-stage view", html: `<p>The four stages (input → processing → output → feedback) expand to six when you need to locate a gap precisely:</p><ol><li><b>Input:</b> ingest, validate, normalize. Decide PII handling here, before anything reaches the model.</li><li><b>Context assembly:</b> retrieval, memory and prompt construction, everything that decides what the model sees.</li><li><b>Processing:</b> one augmented call, a workflow of calls, or an agent loop.</li><li><b>Output:</b> schema checks, business-rule checks, guardrail screening and a designed failure path. Model output is untrusted until validated; a schema-valid reply can still quote a price you don't have.</li><li><b>Delivery:</b> synchronous reply, async job, event, or <b>draft for human review</b> (a risk decision as much as a UX one).</li><li><b>Feedback:</b> user corrections, graded samples of live traffic, monitoring, all routed to where they change prompts, retrieval and design.</li></ol><p>The two stages most often missing in real designs (and in exam options) are <b>output validation</b> and the <b>feedback loop</b>.</p>` },
+      { h: "Design for failure", html: `<ul><li><b>Timeouts, retries with backoff and idempotency</b> on every model and tool call. A retry that repeats a side effect (a second refund) is an incident you caused yourself.</li><li><b>A degraded path for every failure:</b> queue for a human, serve a cached answer, or return an explicit error. An empty response that looks like success is the worst outcome, because nobody checks it.</li><li><b>Blast radius:</b> ask what happens downstream when the model is wrong. A wrong internal note costs an edit; a wrong customer-facing refund costs money and trust. Same model, different architecture.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>A support bot serves 500 concurrent chats, each making 2 calls per turn to an order API rate-limited at 50 req/s (shared with the website). Retrieval runs on an autoscaling vector database. The order API fails first: 1,000 calls per turn cycle against 50 req/s, and the website degrades with it. The fixes are caching order lookups, queueing with backoff, or negotiating a dedicated quota, not 'add more model capacity'.</p>` },
     inExam: `Pick the component with a <b>stated fixed limit</b> or the one that <b>combines untrusted input with privilege</b>. Ignore components described as autoscaling unless the stem gives them a ceiling.`,
     traps: [
       { t: "Blaming the model", d: "The context window or the model is rarely the first thing to fail under concurrency. Shared external quotas are." },
       { t: "Prompt-level access control", d: "'Instruct the model to only show the user's own records' is not an access control." },
-      { t: "Ignoring the feedback loop", d: "An architecture with no outcome capture can't satisfy a requirement to improve over time." }
+      { t: "Ignoring the feedback loop", d: "An architecture with no outcome capture can't satisfy a requirement to improve over time." },
+      { t: "No designed failure path", d: "Silent empty or partial output looks like success. Every failure mode needs a visible degraded path." },
+      { t: "Schema-valid means correct", d: "Structured outputs guarantee the shape, not the business facts. Add business-rule checks at the output stage." }
     ],
     rules: [
       ["Load scenario", "Compute concurrency × calls per request against each hard limit; the smallest ceiling fails first"],
       ["Trust scenario", "Find where untrusted content meets privileged tools; that component fails first"],
-      ["Access-control requirement", "Enforce at the data or tool layer with the caller's identity"]
+      ["Access-control requirement", "Enforce at the data or tool layer with the caller's identity"],
+      ["Quality can't be measured", "Add the feedback stage (graded samples, user corrections) before changing the model"],
+      ["Errors reach customers directly", "Draft-for-review delivery or stronger output checks, scaled to blast radius"]
     ],
     terms: [
       ["Feedback loop", "The mechanism that captures production outcomes (ratings, corrections, sampled grades) and feeds them back into prompts, evals and data."],
       ["Fan-out", "The number of downstream calls one request triggers. Multiply it by concurrency to find load on dependencies."],
-      ["Hard limit", "A fixed ceiling that does not autoscale, such as a vendor rate limit or a connection pool."]
+      ["Hard limit", "A fixed ceiling that does not autoscale, such as a vendor rate limit or a connection pool."],
+      ["Blast radius", "How much damage a wrong model output can do downstream; it sets how much validation and review are needed."],
+      ["Degraded path", "A designed fallback (human queue, cached answer, explicit error) used when a call or dependency fails."]
     ],
     check: {
       q: "An HR assistant lets any employee upload documents for summarization. The same agent has a tool that reads the full HR database using a service account. A pen-tester embeds instructions in an uploaded PDF. Which component fails first under this trust condition?",
@@ -97,6 +137,19 @@
       answer: 1,
       why: "The trust boundary is crossed where untrusted content (the upload) shares a context with a privileged tool (service-account HR access). That is the component injected instructions can abuse. Fix it by scoping the tool to the requesting user's identity, or by separating the summarizer from the HR tool."
     },
+    more: [
+      {
+        q: "A supermarket's email assistant sends refund replies directly to customers. The reply schema is enforced, yet some replies quote refund amounts that don't match the order. Quality can't be tracked because nothing records which replies were wrong. Which two stages are missing?",
+        options: [
+          "Input normalization and context assembly",
+          "Business-rule output validation and a feedback loop",
+          "Processing and delivery",
+          "A larger model and a longer context"
+        ],
+        answer: 1,
+        why: "Schema checks don't catch wrong amounts, so business-rule validation is missing at the output stage, and nothing feeds wrong replies back for improvement. These are the two stages most often missing."
+      }
+    ],
     exercise: {
       title: "Stress-walk an architecture",
       minutes: 25,
@@ -106,7 +159,7 @@
         ["Mark every place untrusted content enters and every privileged tool.", "Trust questions turn on these intersections.", "At least one intersection identified, with a mitigation."]
       ]
     },
-    sources: [["Rate limits (Claude API docs)", "https://platform.claude.com/docs/en/api/rate-limits"]]
+    sources: [["Rate limits (Claude API docs)", "https://platform.claude.com/docs/en/api/rate-limits"], ["Structured outputs", "https://platform.claude.com/docs/en/build-with-claude/structured-outputs"], ["Building effective agents", "https://www.anthropic.com/research/building-effective-agents"]]
   },
   {
     id: "1.3",
@@ -121,7 +174,15 @@
         <tr><td><b>Agent</b></td><td>The model chooses its own steps and tools in a loop</td><td>The path can't be specified ahead of time, the value justifies the cost and latency, and errors can be caught (tests, review, rollback)</td></tr>
         <tr><td><b>Skills-based</b></td><td>The model loads packaged instructions or scripts on demand</td><td>The same procedures must be reused and governed across many agents or teams, with only relevant expertise loaded per task</td></tr></tbody></table>` },
       { h: "Workflow sub-patterns", html: `<ul><li><b>Prompt chaining:</b> fixed sequence, with programmatic gates between steps.</li><li><b>Routing:</b> classify the input, then send it to a specialized path (distinct input categories).</li><li><b>Parallelization:</b> sectioning (independent subtasks) or voting (the same task run several times for confidence).</li><li><b>Orchestrator-workers:</b> a central model decides subtasks dynamically (subtasks can't be predicted).</li><li><b>Evaluator-optimizer:</b> generate, critique, refine; this needs clear evaluation criteria.</li></ul>` },
-      { h: "Reading the constraints", html: `<ul><li><b>Reuse</b> across teams → Skills (packaged once, loaded when relevant).</li><li><b>Governance</b> or audit → workflow: code-controlled steps with logged structured outputs.</li><li><b>Risk profile:</b> high-stakes side effects → narrow the model's control. An agent proposes, code or a human disposes.</li></ul>` }
+      { h: "Reading the constraints", html: `<ul><li><b>Reuse</b> across teams → Skills (packaged once, loaded when relevant).</li><li><b>Governance</b> or audit → workflow: code-controlled steps with logged structured outputs.</li><li><b>Risk profile:</b> high-stakes side effects → narrow the model's control. An agent proposes, code or a human disposes.</li></ul>` },
+      { h: "Each workflow pattern has a precondition", html: `<table><thead><tr><th>Pattern</th><th>Selection cue (precondition)</th></tr></thead><tbody>
+        <tr><td>Prompt chaining</td><td>The task splits cleanly into fixed, sequential subtasks; code gates can check each step</td></tr>
+        <tr><td>Routing</td><td>Distinct input categories that are better handled separately</td></tr>
+        <tr><td>Parallelization</td><td>Independent subtasks (sectioning) or a need for several opinions (voting)</td></tr>
+        <tr><td>Orchestrator-workers</td><td>Subtasks can't be predicted in advance</td></tr>
+        <tr><td>Evaluator-optimizer</td><td>Clear evaluation criteria exist and iteration measurably helps</td></tr></tbody></table><p>If the precondition is missing, the pattern is wrong: evaluator-optimizer with no written standard has nothing to check against, and orchestrator-workers on known steps does chaining's job at extra cost.</p>` },
+      { h: "Argue a choice the way the exam does", html: `<p>A defensible pattern choice has four parts: (1) the pattern matches the selection cue in the stem; (2) it meets every stated requirement; (3) nothing simpler would do; (4) nothing more complex is worth its cost. Anthropic's guidance: find the simplest solution that works and add complexity only when it demonstrably improves outcomes.</p>` },
+      { h: "Where agents run on the Claude Platform", html: `<p>Anthropic offers two ways to build agents: the <b>Messages API</b> (you write the loop, for fine-grained control) and <b>Claude Managed Agents</b> (a pre-built harness running in managed infrastructure, best for long-running and asynchronous work). Managed Agents are defined by an <b>agent</b> (model, system prompt, tools, MCP servers, Skills), an <b>environment</b> (cloud sandbox or self-hosted sandbox), <b>sessions</b> and <b>events</b>. Choosing a pattern and choosing a runtime are separate decisions (see lesson 1.6).</p>` }
     ],
     example: { title: "Worked example", html: `<p>A university wants (a) the same five-step transcript evaluation for every application, (b) a student helpdesk where questions fall into admissions, financial aid and housing, and (c) a research assistant that explores unfamiliar literature. The fits are (a) <b>prompt chaining</b>, (b) <b>routing</b>, and (c) an <b>agent</b>. If ten departments need the same 'grading-policy' procedure inside their own agents, package it as a <b>Skill</b>.</p>` },
     inExam: `The exam penalizes over-engineering as much as under-engineering. A fixed pipeline handled by an autonomous agent is wrong, and so is one mega-prompt for a task that needs staged quality gates.`,
@@ -129,20 +190,27 @@
       { t: "An agent for a fixed pipeline", d: "Autonomy adds cost, latency and audit complexity when the steps never vary." },
       { t: "Chaining for distinct input categories", d: "When inputs fall into separate types, routing beats one chain trying to handle all of them." },
       { t: "Evaluator-optimizer without criteria", d: "The refine loop needs a measurable standard to evaluate against." },
-      { t: "One monolithic prompt", d: "It gives you no intermediate outputs to validate or audit." }
+      { t: "One monolithic prompt", d: "It gives you no intermediate outputs to validate or audit." },
+      { t: "Orchestrator-workers on known steps", d: "If you can write the steps down in advance, prompt chaining does the same work more cheaply and predictably." },
+      { t: "Agent for an audited process", d: "Agent paths change from run to run, which conflicts with an audit requirement to see the same steps every time." }
     ],
     rules: [
       ["Known, identical steps every run", "Workflow (prompt chaining with gates)"],
       ["Distinct input categories", "Routing workflow"],
       ["Open-ended path, recoverable errors", "Agent"],
-      ["The same procedure reused across agents or teams", "Skills"]
+      ["The same procedure reused across agents or teams", "Skills"],
+      ["Subtasks can't be predicted in advance", "Orchestrator-workers"],
+      ["Written quality criteria exist and revisions measurably help", "Evaluator-optimizer"],
+      ["Independent checks, or several opinions needed", "Parallelization (sectioning or voting)"]
     ],
     terms: [
       ["Augmented LLM", "A single model call enhanced with retrieval, tools and/or memory. The basic building block."],
       ["Workflow", "A system where LLM calls and tools are orchestrated through predefined code paths."],
       ["Agent", "A system where the model dynamically directs its own process and tool use, in a loop with feedback from the environment."],
       ["Skill", "A folder with a SKILL.md (plus optional scripts or resources). Its description stays in context and the full contents load only when relevant."],
-      ["Delegation boundary", "The line between what code or humans control and what the model decides."]
+      ["Delegation boundary", "The line between what code or humans control and what the model decides."],
+      ["Selection cue", "The fact in a scenario that satisfies a pattern's precondition and points to it."],
+      ["Claude Managed Agents", "Anthropic's hosted agent harness: agents, environments (sandboxes), sessions and events, for long-running and async work."]
     ],
     check: {
       q: "A bank's compliance team must run an identical KYC review on each new corporate client: extract entities, screen against sanctions lists, check beneficial ownership, and produce a risk memo. Auditors must see every intermediate result. Which pattern fits?",
@@ -155,6 +223,19 @@
       answer: 1,
       why: "The steps are fixed and identical, and auditors need intermediate results, which points to a code-controlled workflow with logged structured outputs. The agent (A) adds variability, C lacks objective criteria and doesn't provide audit steps, and D hides the intermediate results."
     },
+    more: [
+      {
+        q: "A marketing team wants product copy that meets a written 12-point brand checklist. First drafts usually fail 2–3 points, and a revision pass addressing the failed points fixes them. Which pattern fits?",
+        options: [
+          "Routing",
+          "Evaluator-optimizer",
+          "Orchestrator-workers",
+          "A single augmented call"
+        ],
+        answer: 1,
+        why: "Both preconditions hold: clear evaluation criteria (the checklist) and measurable improvement from iteration. Routing needs distinct input categories, orchestrator-workers needs unpredictable subtasks, and a single call has already been shown to miss points."
+      }
+    ],
     exercise: {
       title: "Pattern selection matrix",
       minutes: 25,
@@ -166,7 +247,8 @@
     },
     sources: [
       ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
-      ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"]
+      ["Agent Skills overview", "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"],
+      ["Claude Managed Agents overview", "https://platform.claude.com/docs/en/managed-agents/overview"]
     ]
   },
   {
@@ -182,25 +264,44 @@
         <tr><td>Control flow</td><td>Nobody owns retries, timeouts or partial failures; silent omissions</td><td>The orchestrator tracks each subagent's status and retries, re-plans, or reports the gap</td></tr>
         <tr><td>Result synthesis</td><td>Lost provenance, contradictions merged blindly, partial results treated as complete</td><td>Structured result contracts: claims, sources, status, confidence</td></tr></tbody></table>` },
       { h: "Context isolation", html: `<p>Subagents don't see the orchestrator's conversation. The orchestrator must pass exactly what each needs: objective, scope, output format and constraints. Sharing the full history with every subagent wastes tokens and blurs boundaries.</p>` },
-      { h: "Observability requirements", html: `<p>Each subagent run should carry a trace ID linking it to the parent task, with its inputs, tool calls, status and outputs logged. That lets you answer 'which subagent produced this claim?' and 'why is this section missing?'.</p>` }
+      { h: "Observability requirements", html: `<p>Each subagent run should carry a trace ID linking it to the parent task, with its inputs, tool calls, status and outputs logged. That lets you answer 'which subagent produced this claim?' and 'why is this section missing?'.</p>` },
+      { h: "When multi-agent is worth it", html: `<p>Anthropic's write-up of its multi-agent research system says multi-agent works best for <b>breadth-first</b> work: many independent directions explored in parallel. In their data, agents use about <b>4×</b> the tokens of chat, and multi-agent systems about <b>15×</b>, so the task's value must pay for it. It struggles when agents must share context tightly or depend on each other's intermediate results (most coding tasks have fewer truly parallel parts than research). Anthropic's cost guide adds: in its measurements, delegating to cheaper workers won mainly when the work was <b>larger than one context window</b> or routine with a long cost tail; for one dependent chain, a single model at lower effort did better.</p>` },
+      { h: "What every subagent brief must contain", html: `<p>A subagent knows only what its brief says (unless it is a <i>fork</i> that inherits the conversation, a Claude Code option). Anthropic's research team found that without detailed task descriptions, subagents duplicate work, leave gaps or miss information. Each brief needs:</p><ol><li>an explicit <b>objective</b></li><li>an expected <b>output format</b></li><li><b>tool and source guidance</b></li><li>clear <b>task boundaries</b></li></ol>` },
+      { h: "Failure signatures", html: `<table><thead><tr><th>Signature in the output</th><th>Root cause</th><th>Fix</th></tr></thead><tbody>
+        <tr><td>Systematic gaps (a whole aspect missing)</td><td>Narrow decomposition by the orchestrator</td><td>Rewrite the decomposition to cover the full goal</td></tr>
+        <tr><td>Near-identical sections</td><td>Overlapping scopes</td><td>Partition boundaries in the briefs</td></tr>
+        <tr><td>Ten agents for a one-fact check</td><td>Effort not scaled to complexity</td><td>Match agent count and tool budget to task difficulty</td></tr>
+        <tr><td>Confident claims nobody can trace</td><td>Findings passed as free prose</td><td>Structured claim + source fields across every boundary</td></tr></tbody></table><p>Duplication <i>and</i> gaps together point to the orchestrator's briefs, not to subagent capability. Adding more agents with the same briefs adds more overlap.</p>` },
+      { h: "Decomposition techniques (fixed vs dynamic, four axes)", html: `<ul><li><b>Fixed</b> (design time, prompt chaining) when you can write the steps in advance; <b>dynamic</b> (run time, orchestrator-workers) when each finding decides the next step.</li><li>Axes: by <b>stage</b> (extract → analyze → draft → review), by <b>section</b> (one unit per document, in parallel), by <b>perspective</b> (security view + performance view, or voting), by <b>specialism</b> (different tools, prompts or models).</li><li><b>Attention dilution:</b> one pass over too much material gives uneven depth. The fix has two required parts: per-unit local passes <b>plus</b> a separate integration pass for cross-unit issues. A bigger model or window doesn't fix uneven attention.</li><li>Pass <b>schema-structured</b> results between stages and add code <b>acceptance gates</b> so one invented field in stage 2 doesn't become a confident conclusion in stage 5.</li><li>Don't decompose unless quality measurably improves, the task can't fit one context, or stages need independent verification.</li></ul>` },
+      { h: "Orchestration mechanics", html: `<ul><li>Parallel where independent, sequential where dependent.</li><li>Checkpoint long runs so a failure resumes instead of restarting (restarts are expensive at ~15× tokens).</li><li>Route communication through the orchestrator by default: it concentrates control and observability.</li><li>In Claude Managed Agents, an agent can delegate to <b>subagents</b> (each in its own session thread), run a <b>dynamic workflow</b> (a program that runs many agents and combines results), or consult an <b>advisor</b> model. You can restrict delegation to predefined, versioned agents by turning off inline agents.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>An orchestrator assigns 'research pricing' to one subagent and 'research enterprise plans' to another. Both report enterprise pricing, with different numbers. This is a task-boundary overlap. Rewrite the specs so they are mutually exclusive, and require each claim to carry a source URL so the orchestrator can resolve conflicts.</p>` },
     inExam: `Match the symptom to the seam. Contradictions or no provenance → <b>synthesis</b>. Silent omission after a failure → <b>control flow</b>. Duplicate or missing coverage → <b>boundaries</b>.`,
     traps: [
       { t: "More subagents", d: "Adding subagents multiplies the seams. It doesn't fix the seam that's failing." },
       { t: "A smarter orchestrator model", d: "A stronger model can't reconcile results that carry no provenance, or recover a section it never received." },
-      { t: "Sharing all context", d: "Giving subagents the full parent history breaks isolation and bloats context." }
+      { t: "Sharing all context", d: "Giving subagents the full parent history breaks isolation and bloats context." },
+      { t: "Multi-agent for a single-context task", d: "If one agent handles it in one context with no parallel breadth, the ~15× token cost buys nothing." },
+      { t: "Bigger model for uneven depth", d: "Attention dilution is a decomposition problem: use local passes plus an integration pass." },
+      { t: "Assuming shared knowledge", d: "Non-fork subagents don't see the orchestrator's conversation or each other's findings. Put everything needed in the brief." }
     ],
     rules: [
       ["Contradictory or untraceable results", "Structured result contracts with sources and status"],
       ["Silent gaps after subagent failure", "The orchestrator owns status tracking, retry, and explicit 'incomplete' marking"],
-      ["Duplicate or missing coverage", "Mutually exclusive, collectively complete subtask specs"]
+      ["Duplicate or missing coverage", "Mutually exclusive, collectively complete subtask specs"],
+      ["Breadth-first research across independent directions, high-value task", "Orchestrator with parallel subagents"],
+      ["Duplicated sections plus gaps", "Fix the orchestrator's partitioning and briefs"],
+      ["Inconsistent depth across many documents", "Per-document passes plus a separate integration pass"]
     ],
     terms: [
       ["Orchestrator", "The coordinating agent that plans subtasks, dispatches subagents, tracks their status and synthesizes results."],
       ["Subagent", "An agent run with its own isolated context, instructions and tools, delegated a bounded subtask."],
       ["Result contract", "The structured output schema a subagent must return (claims, sources, status), which enables synthesis and audit."],
-      ["Provenance", "The traceable origin of each claim: which subagent produced it, and from which source."]
+      ["Provenance", "The traceable origin of each claim: which subagent produced it, and from which source."],
+      ["Attention dilution", "Uneven depth when one pass covers too much material."],
+      ["Integration pass", "A separate pass that looks for issues spanning units that per-unit passes can't see."],
+      ["Acceptance gate", "A code check between stages that stops bad intermediate output from flowing on."],
+      ["Subagent brief", "The task description a subagent receives: objective, output format, tool/source guidance, boundaries."]
     ],
     check: {
       q: "A due-diligence system's orchestrator dispatches 8 subagents. When a subagent hits a rate limit and exits, the final report omits that section with no indication. Which seam failed, and what is the fix?",
@@ -213,6 +314,19 @@
       answer: 2,
       why: "A failure that silently disappears means nobody owned error recovery, which is a control-flow problem. The orchestrator must observe each subagent's status and act on failures."
     },
+    more: [
+      {
+        q: "A contract-review pipeline asks one call to review a 300-page master agreement. It flags an indemnity cap issue in section 4 but misses the identical issue in sections 9 and 17. What's the right fix?",
+        options: [
+          "Move to a model with a larger context window",
+          "Per-section review passes plus a separate integration pass for cross-section issues",
+          "Add 'be thorough' to the prompt",
+          "Run the same single pass three times and vote"
+        ],
+        answer: 1,
+        why: "Inconsistent depth on identical patterns is attention dilution. Local passes give every section full attention; the integration pass catches issues that span sections. The document already fits in context, so a bigger window doesn't help."
+      }
+    ],
     exercise: {
       title: "Design a result contract",
       minutes: 20,
@@ -224,6 +338,10 @@
     },
     sources: [
       ["Building effective agents (Anthropic)", "https://www.anthropic.com/research/building-effective-agents"],
+      ["Subagents in Claude Code", "https://code.claude.com/docs/en/sub-agents"],
+      ["How we built our multi-agent research system", "https://www.anthropic.com/engineering/multi-agent-research-system"],
+      ["Multiagent orchestration (Managed Agents)", "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration"],
+      ["Optimizing for cost and intelligence", "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence"],
       ["Subagents in Claude Code", "https://code.claude.com/docs/en/sub-agents"]
     ]
   },
@@ -241,24 +359,34 @@
         <tr><td>Solution cost</td><td>Total cost to build and run: tokens, infrastructure, people, maintenance</td></tr>
         <tr><td>Performance SLAs</td><td>Latency, availability and quality commitments that must hold</td></tr></tbody></table>` },
       { h: "Decision procedure", html: `<ol><li>Identify the pillar the stem says matters <b>most</b>.</li><li>Eliminate any option that breaks the ceiling (cost or SLA).</li><li>Among the rest, choose the largest measurable gain on that pillar per unit of cost.</li><li>Prefer options whose gain can be measured, with a baseline and a metric.</li></ol>` },
-      { h: "Cost levers that keep value", html: `<p>Prompt caching, the Batch API (about 50% cheaper for asynchronous work), routing easy traffic to a smaller tier, and lower effort for simple routes. These cut solution cost without giving up the outcome.</p>` }
+      { h: "Cost levers that keep value", html: `<p>Prompt caching (reads cost a small fraction of base input, and caching also cuts time to first token), the Batch API (50% off for work that can wait; most batches finish within an hour, and requests not processed within 24 hours expire), routing easy traffic to a smaller tier, and lower effort for simple routes. These cut solution cost without giving up the outcome.</p>` },
+      { h: "Efficiency or transformation?", html: `<p>Ask one question: <b>does the capability already exist in the business?</b> Doing an existing process faster or cheaper is <b>efficiency</b>, whatever the vendor slide calls it. A capability the business couldn't offer before (a new service, a new decision speed) is <b>transformation</b>. <b>Productivity</b> is about people assisted by AI (output per person, time to competence), not automated processes.</p>` },
+      { h: "Caching and batching pull latency in opposite directions", html: `<ul><li><b>Caching</b> helps the request path: a repeated static prefix (system prompt, policy, tools) is cheaper and faster to process.</li><li><b>Batching</b> helps work outside the request path: half price, but results arrive later. Good for overnight rewrites; wrong for a user who is waiting.</li><li>Multi-agent designs multiply token use (~15× chat in Anthropic's data), so name the pillar that pays for it.</li></ul>` },
+      { h: "Engineer the SLA; don't assume it", html: `<ul><li><b>Latency:</b> split the p95 budget into per-stage budgets. Sequential stages add up, so a 3-second p95 can't contain two sequential large-model calls with long outputs.</li><li><b>Availability:</b> targets force fallback design: degraded modes, queues, human fallback.</li><li><b>Quality:</b> an accuracy SLA needs an eval connected to the feedback loop; an unmeasured quality SLA means nothing.</li><li><b>Value case:</b> measure the baseline before building, state the hypothesis (pillar, metric, target, method), and check it after launch.</li></ul>` }
     ],
     example: { title: "Worked example", html: `<p>A contact center's pillar is <b>efficiency</b> (handle time), with a $40k/month ceiling. Proposals: (a) a voice clone of the CEO for greetings, (b) real-time after-call summary drafting, (c) a multi-agent sentiment analytics platform, (d) migrating to the top model tier everywhere. (b) cuts handle time directly at a modest token cost. (a) adds no efficiency, (c) blows the budget for insight rather than efficiency, and (d) raises cost with no evidence it helps handle time.</p>` },
     inExam: `Ignore 'innovative' and 'future-proof'. Find the KPI named in the stem, check the ceiling, and choose the option that moves that KPI.`,
     traps: [
       { t: "Optimizing the wrong pillar", d: "An option that improves quality when the stated pillar is cost." },
       { t: "Ceiling breach", d: "An option with the biggest gain that exceeds the budget or breaks the SLA." },
-      { t: "Unmeasurable value", d: "Benefits with no metric or baseline can't be shown to maximize a measurable outcome." }
+      { t: "Unmeasurable value", d: "Benefits with no metric or baseline can't be shown to maximize a measurable outcome." },
+      { t: "Calling automation 'transformation'", d: "Automating an existing process is efficiency. Transformation needs a capability the business didn't have." },
+      { t: "Largest model for every step", d: "Right-size per step against your own eval; the smallest model that clears the bar serves the cost pillar." }
     ],
     rules: [
       ["Several proposals plus a ceiling", "Eliminate ceiling breakers, then maximize the stated pillar per unit of cost"],
       ["Cost pillar with fixed quality", "Caching, Batch, tier routing or effort tuning before cutting features"],
-      ["Transformation claimed", "Require a measurable outcome and baseline"]
+      ["Transformation claimed", "Require a measurable outcome and baseline"],
+      ["Existing process made faster or cheaper", "Efficiency pillar"],
+      ["New service or capability", "Transformation pillar, with a measurable outcome"],
+      ["Work nobody waits for", "Batch API (50% off), outside the request path"]
     ],
     terms: [
       ["Value pillar", "A business outcome category (efficiency, transformation, productivity, solution cost, performance SLA) used to rank options."],
       ["Cost ceiling", "The maximum spend the option must stay under. A hard constraint, not a preference."],
-      ["Cost per completed task", "Total spend divided by successfully finished tasks. A better efficiency metric than cost per request."]
+      ["Cost per completed task", "Total spend divided by successfully finished tasks. A better efficiency metric than cost per request."],
+      ["p95 budget", "The time within which 95 of every 100 requests must finish, split into per-stage budgets."],
+      ["Value hypothesis", "The pillar, metric, target and measurement method stated before building and checked after."]
     ],
     check: {
       q: "A legal-ops team's stated pillar is productivity (contracts reviewed per lawyer per week), with a $15k/month model budget. Which proposal should the architect prioritize?",
@@ -271,6 +399,19 @@
       answer: 0,
       why: "Pre-review directly raises contracts reviewed per lawyer and stays within the ceiling. B breaks the budget, C is a large program with no direct productivity link, and D doesn't serve the pillar."
     },
+    more: [
+      {
+        q: "A hotel chain's pillar is cost (cost per room description vs. staff time), with no latency requirement. 40,000 descriptions must be rewritten after a brand refresh. Which design best serves the pillar?",
+        options: [
+          "Real-time generation on the largest model as each page is viewed",
+          "The smallest model that passes the brand-quality eval, run through the Batch API overnight, with the static brand guide cached",
+          "A multi-agent pipeline with a reviewer agent per description",
+          "Fast mode on Opus to finish sooner"
+        ],
+        answer: 1,
+        why: "Nobody is waiting, so batching halves the price; right-sizing against an eval and caching the static brand guide cut cost further. The other options add cost the pillar doesn't justify."
+      }
+    ],
     exercise: {
       title: "Value scorecard",
       minutes: 15,
@@ -282,6 +423,8 @@
     },
     sources: [
       ["Batch processing (Claude API docs)", "https://platform.claude.com/docs/en/build-with-claude/batch-processing"],
+      ["Pricing", "https://platform.claude.com/docs/en/about-claude/pricing"],
+      ["Optimizing for cost and intelligence", "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence"],
       ["Pricing", "https://platform.claude.com/docs/en/about-claude/pricing"]
     ]
   },
@@ -293,34 +436,48 @@
     intro: `Two decisions are tied together here: <b>where</b> Claude runs (the surface) and <b>who runs the agent loop</b> (the runtime). The constraint in the stem, usually residency, compliance or operational ownership, decides the surface. The surface then limits which runtimes you can use, and that is where the trade-offs come from.`,
     know: [
       { h: "Deployment surfaces", html: `<table><thead><tr><th>Surface</th><th>Strengths</th><th>Trade-offs</th></tr></thead><tbody>
-        <tr><td>Anthropic API (first-party)</td><td>New models and features first; Managed Agents; Batch, Files, Skills, server tools</td><td>Data is processed by Anthropic; residency options are limited to what the API offers (e.g. inference geography controls)</td></tr>
-        <tr><td>Amazon Bedrock</td><td>Inside the customer's AWS account and IAM; existing AWS commitments and attestations</td><td>Feature availability can lag the first-party API; you own the agent runtime</td></tr>
-        <tr><td>Google Vertex AI</td><td>Inside GCP projects; GCP IAM and regions</td><td>Same pattern: possible feature lag; you own the runtime</td></tr>
-        <tr><td>Microsoft Foundry</td><td>Azure billing and identity (Entra ID)</td><td>Check per-feature availability; deployments may be hosted on Azure or on Anthropic</td></tr></tbody></table>` },
+        <tr><td>Anthropic API (first-party, <code>api.anthropic.com</code>)</td><td>New models and features first; Managed Agents; Batch, Files, Skills, server tools; HIPAA-ready option with a BAA</td><td>Anthropic processes the data. Residency through <code>inference_geo</code> (e.g. US-only inference, priced at 1.1× on Claude 4.6+ models) and workspace geo</td></tr>
+        <tr><td>Amazon Bedrock</td><td>AWS-operated inference inside the customer's AWS boundary and IAM ('zero operator access': Anthropic staff can't reach the inference infrastructure); global or regional endpoints</td><td>Feature availability can differ from the first-party API; Bedrock sets its own model retirement dates; HIPAA coverage follows AWS's terms, not Anthropic's BAA. Managed Agents is available there in beta, operated and billed by AWS</td></tr>
+        <tr><td>Google Vertex AI (docs now call it 'Claude Models on Google Cloud (Google managed)')</td><td>Google-operated, inside GCP projects with GCP IAM; global, multi-region or regional endpoints</td><td>Feature availability can differ; Google sets its own retirement dates; no Managed Agents</td></tr>
+        <tr><td>Microsoft Foundry</td><td>Azure billing and identity; deployments 'Hosted on Azure' (Anthropic-operated service on Azure infrastructure, with a US Data Zone option) or 'Hosted on Anthropic'</td><td>No Managed Agents; some newer tool versions only on 'Hosted on Anthropic'; HIPAA needs a BAA with Anthropic plus the HIPAA configuration on the Azure subscription</td></tr></tbody></table><p class="muted small">The docs also list two Anthropic-operated cloud marketplace options: <b>Claude Platform on AWS</b> and <b>Claude Models on Google Cloud (Anthropic managed)</b>. They use Claude API endpoints and IDs, follow Anthropic's first-party retention policy, support Managed Agents (beta), and are billed through the cloud marketplace. Checked December 2026.</p>` },
       { h: "Agent runtimes", html: `<table><thead><tr><th>Runtime</th><th>Who owns the loop, state and sandbox</th><th>Choose when</th></tr></thead><tbody>
         <tr><td>Messages API loop</td><td>You: you write the tool loop, store state, and run tools</td><td>Full control, custom approval flows, any surface</td></tr>
         <tr><td>Self-hosted Agent SDK / headless Claude Code</td><td>You host it; you get Claude Code's harness and built-in tools (files, bash, search), subagents, hooks and permissions</td><td>You need a capable coding or filesystem agent inside your own boundary</td></tr>
         <tr><td>Claude Managed Agents</td><td>Anthropic hosts the loop and a per-session sandbox container; versioned agent configs; event stream</td><td>You don't want to own the harness, state or sandbox, and the data can be processed by Anthropic</td></tr></tbody></table>` },
-      { h: "Facts to know (Anthropic developer docs, Nov 2026, so verify current status)", html: `<ul><li>Managed Agents is not offered on Bedrock, Vertex AI or Foundry.</li><li>Managed Agents is not currently eligible for zero-data-retention (ZDR) or HIPAA BAA coverage.</li><li><b>ZDR governs retention, not residency.</b> It never moves processing into your boundary.</li></ul>` }
+      { h: "Facts to know (Anthropic developer docs, Nov 2026, so verify current status)", html: `<ul><li><b>Managed Agents availability (beta):</b> Claude API, Amazon Bedrock, Claude Platform on AWS, and Claude Models on Google Cloud (Anthropic managed). <b>Not</b> on Microsoft Foundry or Google-managed Vertex AI. Its environments can be Anthropic-managed cloud sandboxes or <b>self-hosted sandboxes</b> on your infrastructure.</li><li><b>Managed Agents is not ZDR-eligible</b> (except self-hosted Managed Agents under Legacy ZDR) and is <b>not HIPAA-eligible</b>: sessions are stateful and transcripts persist until you delete them.</li><li><b>ZDR governs retention, not residency.</b> It never moves processing into your boundary. Residency is controlled by the surface and by <code>inference_geo</code>.</li><li><b>Model availability is a constraint too:</b> Fable 5.x models require 30-day data retention and aren't available under Legacy ZDR unless Anthropic expressly authorizes it.</li></ul>` },
+      { h: "What the runtime choice trades", html: `<table><thead><tr><th>Trade-off</th><th>Messages API loop</th><th>Self-hosted Agent SDK / headless Claude Code</th><th>Claude Managed Agents</th></tr></thead><tbody>
+        <tr><td>Session state</td><td>You store it</td><td>You store it</td><td>Anthropic keeps the event history; fetch it any time</td></tr>
+        <tr><td>Sandbox for tools</td><td>You build it</td><td>You run it (containers, permissions)</td><td>Managed cloud sandbox, or your self-hosted sandbox</td></tr>
+        <tr><td>Caching and compaction</td><td>You configure them</td><td>Built into the harness (automatic prompt caching and auto-compaction)</td><td>On by default</td></tr>
+        <tr><td>Data custody</td><td>Yours</td><td>Yours</td><td>Stateful sessions persist until deleted; not ZDR/HIPAA-eligible</td></tr>
+        <tr><td>Surfaces</td><td>All</td><td>All (point it at any surface)</td><td>Claude API, Bedrock, Claude Platform on AWS, Google Cloud (Anthropic managed)</td></tr></tbody></table>` }
     ],
-    example: { title: "Worked example", html: `<p>A hospital requires PHI to stay in its Azure tenant under existing agreements, and wants a hosted agent loop. Residency and compliance are binding, so it uses Claude via its cloud surface with a <b>self-hosted</b> runtime (Agent SDK or a Messages API loop) in its tenant. The hospital accepts owning session state and the sandbox, plus possible feature lag. A hosted Anthropic runtime would break the binding constraint.</p>` },
+    example: { title: "Worked example", html: `<p>A hospital requires PHI to stay on Azure infrastructure under its existing Azure agreements, and would like a hosted agent loop. Residency and compliance are binding, so it uses Claude in Microsoft Foundry (Hosted on Azure, with the HIPAA configuration and a BAA with Anthropic) and a <b>self-hosted</b> runtime (Agent SDK or a Messages API loop) in its own Azure environment. Managed Agents isn't offered on Foundry, so the hospital accepts owning session state and the sandbox, plus checking feature availability per deployment. A hosted runtime outside Azure would break the binding constraint.</p>` },
     inExam: `Name the binding constraint, pick the surface that satisfies it, then accept the trade-offs that surface brings. Reject any option that claims all requirements are met with 'no trade-off' when they conflict.`,
     traps: [
       { t: "ZDR as residency", d: "Zero data retention shortens how long data is kept. It does not keep processing in a region or boundary." },
       { t: "Hosted runtime everywhere", d: "Assuming Managed Agents exists on every cloud surface." },
-      { t: "Mirroring data", d: "Copying documents into your cloud while still sending model inputs elsewhere doesn't satisfy residency." }
+      { t: "Mirroring data", d: "Copying documents into your cloud while still sending model inputs elsewhere doesn't satisfy residency." },
+      { t: "ZDR assumed for every model", d: "Fable 5.x requires 30-day retention and isn't available under Legacy ZDR unless Anthropic authorizes it. A ZDR requirement can rule a model out." },
+      { t: "HIPAA everywhere", d: "Anthropic's HIPAA readiness covers the Claude API, Claude Platform on AWS, Google Cloud (Anthropic managed) and Foundry with configuration. Bedrock and Google-managed Vertex follow their own compliance terms; Managed Agents and Claude Code aren't covered." }
     ],
     rules: [
       ["Inputs must stay in our cloud boundary", "That cloud's Claude surface plus a self-hosted runtime; accept feature lag and runtime ownership"],
       ["Newest features first and no residency constraint", "Anthropic API; Managed Agents if you don't want to own the harness"],
       ["Coding or filesystem agent in your own infrastructure", "Self-hosted Agent SDK or headless Claude Code"],
-      ["Custom human approvals at every tool call", "Messages API loop you control"]
+      ["Custom human approvals at every tool call", "Messages API loop you control"],
+      ["PHI on the first-party API", "HIPAA-enabled organization with a BAA, using only HIPAA-eligible features"],
+      ["ZDR required and the hardest reasoning tier wanted", "Check model eligibility: Fable 5.x needs 30-day retention unless authorized"],
+      ["Hosted agent harness wanted inside AWS", "Managed Agents on Amazon Bedrock (beta) or Claude Platform on AWS; check the data terms of each"]
     ],
     terms: [
-      ["Deployment surface", "Where Claude inference is served: Anthropic API, Amazon Bedrock, Google Vertex AI or Microsoft Foundry."],
+      ["Deployment surface", "Where Claude inference is served: Anthropic API, Amazon Bedrock, Google Vertex AI (Claude Models on Google Cloud, Google managed) or Microsoft Foundry, plus the Anthropic-operated marketplace options Claude Platform on AWS and Claude Models on Google Cloud (Anthropic managed)."],
       ["Agent runtime", "What runs the agent loop and tools: your own Messages API loop, the self-hosted Agent SDK or headless Claude Code, or Claude Managed Agents."],
       ["Zero data retention (ZDR)", "An arrangement under which request data isn't retained after processing. It concerns retention, not location."],
-      ["Data custody", "Who holds and controls the data, including session state and files, at each stage."]
+      ["Data custody", "Who holds and controls the data, including session state and files, at each stage."],
+      ["inference_geo", "A per-request (or workspace-default) setting that pins where model inference runs, such as US-only."],
+      ["HIPAA readiness", "A signed BAA plus a HIPAA-enabled organization, limited to features marked HIPAA-eligible."],
+      ["Self-hosted sandbox", "A Managed Agents environment where the agent's tools run on your own infrastructure."]
     ],
     check: {
       q: "A fintech wants the newest Claude features as soon as they ship, has no residency obligation, and its two-person platform team doesn't want to operate agent infrastructure or sandboxes. Which choice fits?",
@@ -333,6 +490,19 @@
       answer: 1,
       why: "With no residency constraint, the feature-velocity and ownership preferences decide: the first-party API gets features first, and Managed Agents hosts the loop and sandbox. A and C make the small team run the runtime and may lag on features, and D ignores the requirement for Claude features."
     },
+    more: [
+      {
+        q: "A healthcare startup on the first-party Claude API signs a BAA and enables HIPAA readiness. It plans a Managed Agents session that reads patient notes, plus overnight Batch jobs that summarize them. What's the problem?",
+        options: [
+          "Nothing: a BAA covers every API feature",
+          "Managed Agents and Batch processing aren't HIPAA-eligible, so PHI must go through eligible features such as the Messages API instead",
+          "HIPAA requires Amazon Bedrock",
+          "PHI is fine if prompt caching is turned off"
+        ],
+        answer: 1,
+        why: "HIPAA readiness applies only to features marked eligible. The docs list Messages API, prompt caching and the memory tool as eligible, but Managed Agents, Batch processing, the Files API and code execution as not eligible."
+      }
+    ],
     exercise: {
       title: "Surface-and-runtime decision record",
       minutes: 20,
@@ -345,7 +515,13 @@
     sources: [
       ["Claude Managed Agents overview", "https://platform.claude.com/docs/en/managed-agents/overview"],
       ["Claude in Amazon Bedrock", "https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock"],
-      ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"]
+      ["Agent SDK overview", "https://code.claude.com/docs/en/agent-sdk/overview"],
+      ["API and data retention (ZDR, HIPAA eligibility)", "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention"],
+      ["Data residency", "https://platform.claude.com/docs/en/manage-claude/data-residency"],
+      ["Claude in Microsoft Foundry", "https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry"],
+      ["Claude Models on Google Cloud", "https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/overview"],
+      ["Claude Platform on AWS", "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws"],
+      ["Claude Managed Agents for Amazon Bedrock", "https://platform.claude.com/docs/en/managed-agents/amazon-bedrock"]
     ]
   }
 );

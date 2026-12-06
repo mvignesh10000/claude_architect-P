@@ -6,7 +6,7 @@ step, so GitHub Pages can serve it as is.
 
 - **Home**: exam facts, domain weights (with a v1.0 → v1.1 comparison), what the December 2026 blueprint emphasizes, and how to spot distractors.
 - **Exam Guide**: every section of the official guide v1.1 (audience, details, scoring, registration, policies, conduct, NDA, recertification, support).
-- **Curriculum**: 39 lessons, one per official v1.1 objective, grouped by domain, with a sidebar course tree and progress tracking. Each lesson has the official objective, what you need to know, a worked example, "In the exam", traps, decision rules, key terms, a practice scenario, a build exercise and sources. Domain pages add flashcards and your mock exam score for the domain.
+- **Curriculum**: 39 lessons, one per official v1.1 objective, grouped by domain, with a sidebar course tree and progress tracking. Each lesson has the official objective, what you need to know, a worked example, "In the exam", traps, decision rules, key terms, one or more practice scenarios, a build exercise and sources. Domain pages add flashcards and your mock exam score for the domain.
 - **Quick Reference**: every decision rule, trap and term per domain, printable.
 - **Glossary**: all lesson terms, searchable and filterable by domain.
 - **Mock Exams**: 120-minute timer, progress saved to `localStorage`, question palette with flags, auto-submit, scaled score (100–1,000, pass 720), percent correct by domain, and a review that explains every option.
@@ -39,6 +39,7 @@ Each file in `lessons/` pushes objects onto `window.LESSONS`:
   intro, know: [{ h, html }], example: { title, html }, inExam,   // trusted HTML
   traps: [{ t, d }], rules: [[situation, choose]], terms: [[term, definition]],
   check: { q, options: [4 strings], answer: 0-3, why },
+  more: [ /* optional extra practice scenarios, same shape as check */ ],
   exercise: { title, minutes, steps: [[do, why, whatYouShouldSee]] },
   sources: [[label, url]]
 }

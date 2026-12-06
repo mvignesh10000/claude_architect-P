@@ -358,6 +358,7 @@
     // Rotate the practice options by a per-lesson offset so the answer isn't always in the same slot.
     const shift = [...l.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
     const order = [0, 1, 2, 3].map((k) => (k + shift) % 4);
+    const checks = [l.check, ...(l.more || [])];
     const doneBtn = (cls) => `<button class="btn ${isDone ? "done" : "primary"} ${cls}" data-done>${isDone ? "✓ Completed" : "Mark complete"}</button>`;
 
     app.innerHTML = `
@@ -391,17 +392,19 @@
       <h2 class="section-title">Key terms</h2>
       <dl class="terms">${l.terms.map(([t, def]) => `<div><dt>${esc(t)}</dt><dd>${esc(def)}</dd></div>`).join("")}</dl>
 
-      <h2 class="section-title">Practice scenario</h2>
-      <div class="card practice">
-        <p class="stem">${esc(l.check.q)}</p>
+      <h2 class="section-title">Practice scenario${checks.length > 1 ? "s" : ""}</h2>
+      ${checks.map((c, n) => `
+      <div class="card practice" data-pc="${n}">
+        ${checks.length > 1 ? `<span class="muted small">Scenario ${n + 1} of ${checks.length}</span>` : ""}
+        <p class="stem">${esc(c.q)}</p>
         <div class="options">
           ${order.map((k, pos) => `
-            <label class="option"><input type="radio" name="pc" value="${k}">
-              <span class="opt-key">${"ABCD"[pos]}</span><span class="opt-text">${esc(l.check.options[k])}</span></label>`).join("")}
+            <label class="option"><input type="radio" name="pc${n}" value="${k}">
+              <span class="opt-key">${"ABCD"[pos]}</span><span class="opt-text">${esc(c.options[k])}</span></label>`).join("")}
         </div>
-        <button class="btn primary" id="check" disabled>Check answer</button>
-        <div class="feedback" id="feedback" hidden></div>
-      </div>
+        <button class="btn primary" data-check disabled>Check answer</button>
+        <div class="feedback" hidden></div>
+      </div>`).join("")}
 
       <h2 class="section-title">Build exercise</h2>
       <div class="card exercise">
@@ -428,23 +431,26 @@
       window.scrollTo({ top: y, behavior: "instant" });
     }));
 
-    const check = app.querySelector("#check");
-    const fb = app.querySelector("#feedback");
-    app.querySelectorAll('input[name="pc"]').forEach((inp) => inp.addEventListener("change", () => {
-      check.disabled = false;
-      app.querySelectorAll(".practice .option").forEach((lbl) => lbl.classList.toggle("selected", lbl.querySelector("input").checked));
-    }));
-    check.addEventListener("click", () => {
-      const pick = Number(app.querySelector('input[name="pc"]:checked').value);
-      const ok = pick === l.check.answer;
-      app.querySelectorAll(".practice .option").forEach((lbl) => {
-        const k = Number(lbl.querySelector("input").value);
-        lbl.classList.toggle("is-answer", k === l.check.answer);
-        lbl.classList.toggle("is-wrong-pick", k === pick && !ok);
+    app.querySelectorAll(".practice").forEach((card) => {
+      const c = checks[Number(card.dataset.pc)];
+      const check = card.querySelector("[data-check]");
+      const fb = card.querySelector(".feedback");
+      card.querySelectorAll("input").forEach((inp) => inp.addEventListener("change", () => {
+        check.disabled = false;
+        card.querySelectorAll(".option").forEach((lbl) => lbl.classList.toggle("selected", lbl.querySelector("input").checked));
+      }));
+      check.addEventListener("click", () => {
+        const pick = Number(card.querySelector("input:checked").value);
+        const ok = pick === c.answer;
+        card.querySelectorAll(".option").forEach((lbl) => {
+          const k = Number(lbl.querySelector("input").value);
+          lbl.classList.toggle("is-answer", k === c.answer);
+          lbl.classList.toggle("is-wrong-pick", k === pick && !ok);
+        });
+        fb.hidden = false;
+        fb.className = "feedback " + (ok ? "ok" : "bad");
+        fb.innerHTML = `<b>${ok ? "✓ Correct." : `✗ Not quite. The answer is ${"ABCD"[order.indexOf(c.answer)]}.`}</b> ${esc(c.why)}`;
       });
-      fb.hidden = false;
-      fb.className = "feedback " + (ok ? "ok" : "bad");
-      fb.innerHTML = `<b>${ok ? "✓ Correct." : `✗ Not quite. The answer is ${"ABCD"[order.indexOf(l.check.answer)]}.`}</b> ${esc(l.check.why)}`;
     });
   }
 
