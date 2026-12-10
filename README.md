@@ -9,7 +9,7 @@ step, so GitHub Pages can serve it as is.
 - **Curriculum**: 39 lessons, one per official v1.1 objective, grouped by domain, with a sidebar course tree and progress tracking. Each lesson has the official objective, what you need to know, a worked example, "In the exam", traps (what's wrong and what's correct), exam scenarios (choose and why), key terms, one or more practice scenarios, a build exercise and sources. Domain pages add flashcards (concept, answer and exam tip shown together) and your mock exam score for the domain.
 - **Quick Reference**: a last-minute revision sheet, lesson by lesson. Exam scenarios in three columns (if the scenario says… / choose… / why), traps in two (❌ what's wrong / ✅ what's correct), and key terms per domain. A *Hide answers* toggle blurs the answers for self-testing; printable.
 - **Glossary**: all lesson terms, searchable and filterable by domain.
-- **Mock Exams**: 120-minute timer, progress saved to `localStorage`, question palette with flags, auto-submit, scaled score (100–1,000, pass 720), percent correct by domain, and a review that explains every option.
+- **Mock Exams**: five 32-item exams (Mock 1 with a 120-minute timer, Mocks 2–5 at the real exam's pace with 55 minutes), progress saved to `localStorage`, question palette with flags, auto-submit, scaled score (100–1,000, pass 720), percent correct by domain, and a review that explains every option.
 
 ## Files
 
@@ -22,7 +22,7 @@ step, so GitHub Pages can serve it as is.
 | `lessons/d1.js` – `d7.js` | Curriculum lessons (`window.LESSONS`) |
 | `mock-data.js` | Mock exam question bank (`window.MOCK_TESTS`) |
 
-## Adding Tests 2–10
+## Adding Tests 6–10
 
 Append a new object to `window.MOCK_TESTS` in `mock-data.js`. The required shape is documented at the
 top of that file. Each option has a `type` (`correct`, `over-engineered`, `symptom-patcher`,
