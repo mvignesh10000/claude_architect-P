@@ -26,15 +26,25 @@
     example: { title: "Worked example", html: `<p>Discovery notes: 'Bot must resolve 100% of billing questions without human handoff.' That's unsupportable, since some questions need account actions or judgment. Resolution: target 'resolve ≥ 70% without handoff, with correct handoff for the rest (≥ 98% correct routing)', and design the escalation path.</p>` },
     inExam: `Find the absolute or the physically impossible number. The fix is a measurable, eval-backed target plus a control. Not 'remove the SLA', and not 'a second model pass to make it 100%'.`,
     traps: [
-      { t: "Doubling down", d: "Adding another model pass to reach an impossible absolute." },
-      { t: "Dropping the commitment", d: "The stakeholder still needs something they can rely on." },
-      { t: "A faster, weaker model", d: "Meets one commitment by breaking another." },
-      { t: "Designing during discovery", d: "Proposing solutions in the first meeting stops the stakeholder telling you constraints." }
+      { t: "Doubling down", d: "Adding another model pass to reach an impossible absolute.", fix: "Replace the absolute with a measurable, eval-backed target and a control for the residual risk." },
+      { t: "Dropping the commitment", d: "The stakeholder still needs something they can rely on.", fix: "Keep a commitment, made measurable and supportable." },
+      { t: "A faster, weaker model", d: "Meets one commitment by breaking another.", fix: "Keep both commitments: tier the SLA or change the architecture instead of trading quality for speed." },
+      { t: "Designing during discovery", d: "Proposing solutions in the first meeting stops the stakeholder telling you constraints.", fix: "During discovery, listen and record constraints and assumptions; design afterwards." }
     ],
     rules: [
-      ["Absolute about model behavior", "A measurable target on a maintained eval set, plus a residual-risk control"],
-      ["Impossible latency for the input size", "Tiered SLA or asynchronous design"],
-      ["Availability above provider SLA", "Fallback routing or a revised target"]
+      ["The requirement or SLA states an absolute about model behavior ('100% accurate', 'never hallucinates', 'always cites the correct section', 'identical answer every time')", "A measurable target on a maintained eval set (e.g. '≥ 97% on the quarterly gold set'), plus a control for the residual risk (human review of flagged cases, a 'not found' policy)", "An absolute can't be met or measured; the target keeps the stakeholder's intent and the control covers the remainder."],
+      ["A latency promise ignores input size (e.g. 'under 2 seconds for any contract' with 400-page contracts)", "A tiered SLA (latency targets by input size) or an asynchronous design for long inputs", "Latency below physics for large inputs can't be engineered away."],
+      ["Availability promised above the dependency's (e.g. 99.99% on one provider and region with no fallback)", "Fallback routing, or a revised target", "A system can't be more available than its single dependency without a fallback."],
+      ["'Data never leaves our region' on a surface or feature that processes elsewhere", "Change the architecture: a surface and region that keep processing in the boundary", "The commitment must match what the surface actually does."],
+      ["'Answers any question about anything' (unbounded scope)", "Define the scope and the behavior for out-of-scope questions", "Unbounded scope can't be tested or met."],
+      ["'Resolve 100% of billing questions without human handoff'", "A resolution target (e.g. ≥ 70% without handoff) plus correct routing of the rest (e.g. ≥ 98%), with a designed escalation path", "Some questions need account actions or judgment, so handoff must be designed, not banned."],
+      ["An option adds a second model pass to reach an impossible absolute", "Reject it; set a measurable target with a control", "Doubling down still can't guarantee 100%."],
+      ["An option drops the commitment entirely", "Reject it; replace it with something measurable", "The stakeholder still needs something they can rely on."],
+      ["An option meets the latency promise with a faster, weaker model", "Reject it if it breaks the quality commitment", "It meets one commitment by breaking another."],
+      ["An SLA is being written", "State what is measured, what counts as a breach and what happens then; trace each threshold to a user expectation, business criticality or an eval criterion", "That is the prep course's definition of a usable SLA."],
+      ["Forecasting production usage from a pilot", "Forecast consumption before launch, planning for volume well above the pilot", "The prep course warns production volume often runs one to two orders of magnitude above the pilot, so forecast consumption before launch."],
+      ["The first discovery meeting with a non-technical stakeholder", "Listen and record: must do, must not do, must cost, must prove; keep a translation table (said → constraint → decision → assumption)", "Designing during discovery stops the stakeholder telling you constraints."],
+      ["What to cover in structured discovery", "Stakeholders and decision owners, business outcome and KPI, inputs and data sources, constraints (regulatory, residency, latency, budget), risk tolerance and failure cost, integration points, success criteria and how they'll be measured", "Unsupportable commitments are cheapest to catch at this stage."]
     ],
     terms: [
       ["SLA", "Service level agreement: commitments on availability, latency or quality, with consequences."],
@@ -99,15 +109,23 @@
     example: { title: "Worked example", html: `<p>A draft ADR picks the first-party API for its features but ignores Legal's constraint that inputs stay in the company's cloud. The revision either changes the decision (cloud surface, with feature lag accepted) or records Legal's explicit acceptance with the risk stated. It must not claim ZDR 'addresses residency'.</p>` },
     inExam: `Choose the revision that adds the missing constraint, states the trade-off accepted for it, and describes model behavior in measured, monitored terms.`,
     traps: [
-      { t: "Certainty language", d: "'Will always', 'never', 'guaranteed' about model outputs." },
-      { t: "Burying the constraint", d: "Mentioning it without stating how the decision handles it." },
-      { t: "Over-hedging", d: "Vague 'AI may be wrong sometimes' without metrics or monitoring is also weak." },
-      { t: "Presenting only the recommended option", d: "A review stalls when stakeholders can't see what they give up. Show each option's cost, risk and reversal effort." },
-      { t: "Approving a price without the reversal cost", d: "The course's case: a per-call price was approved without anyone seeing what undoing the choice would cost later." }
+      { t: "Certainty language", d: "'Will always', 'never', 'guaranteed' about model outputs.", fix: "Describe model behavior in measured, monitored terms (rates, controls, monitoring, owner)." },
+      { t: "Burying the constraint", d: "Mentioning it without stating how the decision handles it.", fix: "State how the decision handles the constraint and what trade-off is accepted." },
+      { t: "Over-hedging", d: "Vague 'AI may be wrong sometimes' without metrics or monitoring is also weak.", fix: "Give metrics, monitoring and an owner instead of a vague disclaimer." },
+      { t: "Presenting only the recommended option", d: "A review stalls when stakeholders can't see what they give up. Show each option's cost, risk and reversal effort.", fix: "Show each option's cost, risk and reversal effort." },
+      { t: "Approving a price without the reversal cost", d: "The course's case: a per-call price was approved without anyone seeing what undoing the choice would cost later.", fix: "Show what reversing the choice would cost before approving." }
     ],
     rules: [
-      ["Draft ignores a stakeholder constraint", "Add it to the context and state the trade-off accepted for it"],
-      ["Draft claims certainty about model behavior", "Replace with measured rates, controls and monitoring"]
+      ["A draft ADR ignores a stakeholder's constraint (e.g. Legal requires inputs to stay in the company's cloud)", "Add the constraint to the context and either change the decision or record the explicit acceptance, with the trade-off and residual risk", "Mentioning a constraint without saying how the decision handles it buries it."],
+      ["A draft ADR claims certainty about model behavior ('quality will be identical', 'never returns PII', 'routes every document correctly')", "Replace it with measured rates, the controls, the monitoring and the owner (e.g. '94% on the eval set; misroutes go to a human queue within 4 hours')", "Certainty language contradicts how models behave and gives a reader nothing to act on."],
+      ["Two stakeholders have different constraints (CFO on cost, support lead on a 92% quality floor)", "Address both with numbers: the saving, the eval score against the floor, the margin, and the monitoring and fallback if it slips", "A good ADR shows each constraint is met and how the residual risk is watched."],
+      ["The ADR says 'AI may be wrong sometimes'", "Replace it with metrics, monitoring and an owner", "Over-hedging is also weak: a generic disclaimer isn't actionable."],
+      ["The ADR shows only the recommended option", "Show every option with its cost, its risk and what reversing it would take", "Reviews stall when stakeholders can't see what they give up."],
+      ["A price is being approved", "Include the cost of reversing the choice later", "The prep course's case approved a per-call price without anyone seeing the reversal cost."],
+      ["The ADR claims ZDR 'addresses residency'", "Remove the claim; residency needs the right surface and region", "ZDR governs retention, not processing location."],
+      ["What an ADR must contain", "Context (problem, stakeholders, constraints), decision and date, alternatives and why rejected, consequences (trade-offs), residual risk, owner, evidence and audit status", "The test: could a successor make a safe change from it?"],
+      ["Recording the entry point", "Direct API by default; Bedrock or Vertex AI with an explicit region (not the global endpoint) and possible feature lag; Foundry checked per hosting form", "Residency and features differ by route."],
+      ["Before integration starts", "Write an entry-point responsibility map: which entry point (API, Claude Code, Bedrock, Vertex AI, Foundry) owns which task, and why", "The prep course asks for it before integration."]
     ],
     terms: [
       ["ADR", "Architecture decision record: a short document capturing a decision, its context, alternatives and consequences."],
@@ -177,15 +195,25 @@
     example: { title: "Worked example", html: `<p>The handoff includes diagrams and dashboards. In week one an alert fires for a 40% refusal-rate spike, and ops doesn't know whether it's normal or what to do. Missing: a runbook entry explaining the alert, likely causes (prompt change, new input type), diagnostic steps, and who decides on a rollback.</p>` },
     inExam: `Pick the item that would actually <b>block operations</b>: an unowned dependency, an undocumented retirement date, or a missing runbook for a likely incident. More diagrams or a chatbot over the docs don't close a content gap.`,
     traps: [
-      { t: "Diagrams instead of runbooks", d: "Structure doesn't say what to do or whom to call." },
-      { t: "Indefinite build-team support", d: "Defeats the handoff." },
-      { t: "Undocumented model lifecycle", d: "Missing retirement dates cause surprise outages. Record the dates for the platform you actually run on: Bedrock and Vertex AI set their own, which can differ from Anthropic's." },
-      { t: "Rationale in one person's head", d: "In the course's case the reasoning wasn't written down, and a later change broke residency." }
+      { t: "Diagrams instead of runbooks", d: "Structure doesn't say what to do or whom to call.", fix: "Write runbooks that say what each alert means, what to do and whom to call." },
+      { t: "Indefinite build-team support", d: "Defeats the handoff.", fix: "Make the receiving team self-sufficient with runbooks, owners and eval procedures." },
+      { t: "Undocumented model lifecycle", d: "Missing retirement dates cause surprise outages. Record the dates for the platform you actually run on: Bedrock and Vertex AI set their own, which can differ from Anthropic's.", fix: "Record model deprecation and retirement dates for the platform actually in use." },
+      { t: "Rationale in one person's head", d: "In the course's case the reasoning wasn't written down, and a later change broke residency.", fix: "Write the rationale and assumptions into the handoff (ADRs, assumption register)." }
     ],
     rules: [
-      ["Ops can't act on an alert", "Runbook: meaning, causes, steps, decision owner"],
-      ["Unknown dependency owner", "Dependency register with owners, SLAs, contacts"],
-      ["Model retirement surprise", "Model register with deprecation dates and migration procedure"]
+      ["Ops sees an alert (e.g. a 40% refusal-rate spike) and doesn't know whether it's normal or what to do", "A runbook entry: what the alert means, likely causes, diagnostic steps, and who decides on a rollback", "Dashboards show the signal; only a runbook says what to do."],
+      ["Nobody knows who owns an MCP server or external API the system depends on", "A dependency register with owners, SLAs and escalation contacts", "An unowned dependency blocks the first incident."],
+      ["A model deprecation surprises the on-call team", "A model register with model IDs, deprecation and retirement dates (for the platform actually used), and a migration and rollback procedure", "Bedrock and Vertex AI set their own dates, which can differ from Anthropic's."],
+      ["The eval suite exists but nobody knows how to run it or what gates a release", "A quality-operations runbook: how to run evals, the datasets, pass thresholds per slice, who approves releases", "Release gating depends on that operational knowledge."],
+      ["The handoff has diagrams, a repo link and a demo video only", "Add runbooks, the eval suite with thresholds, the model lifecycle dates, and owners", "Structure doesn't tell anyone what to do when something changes."],
+      ["Keys and secrets are undocumented", "Document which keys exist, where they're stored, who owns them and the rotation procedure", "Ops can't rotate or revoke what it doesn't know about."],
+      ["Assumptions aren't written down (traffic profile, input types and languages, data freshness, quality floor)", "Record them in the handoff package", "In the prep course's case the reasoning wasn't written down, and a later change broke residency."],
+      ["The build team offers to support the system indefinitely", "Reject it; make the receiving team self-sufficient", "Indefinite support defeats the handoff."],
+      ["Which incidents need runbooks", "Rate limits or overload, provider outage and fallback, quality regression, cost spike, model migration, prompt-change rollback, security incident (injection, leak)", "These are the likely first incidents."],
+      ["What triggers a review after launch", "An eval score crossing its threshold, p95 over budget, cost per interaction over budget, plus scheduled checkpoints (residency confirmation, periodic output audit)", "The prep course's governance table; checkpoints fire whatever the metrics say."],
+      ["An SLA breach happens", "The handoff names who is told, by when, and what is done", "Breach response must be agreed before it happens."],
+      ["Quality has dropped: iterate or re-architect?", "Diagnose first (prompt, data or model drift); iterate while the design can still meet the requirement, re-architect when it can't", "That is the prep course's decision rule."],
+      ["Ownership after handoff", "On-call, escalation paths, and decision owners for prompt or model changes", "Someone must be able to decide in an incident."]
     ],
     terms: [
       ["Runbook", "Step-by-step operational procedures for known events and incidents."],

@@ -26,14 +26,21 @@
     example: { title: "Worked example", html: `<p>An agent passed 98% on answer accuracy but in production it deleted draft records while 'cleaning up'. The missing grading target was <b>trajectory</b> (tool calls and side effects), together with the security dimension: unauthorized actions.</p>` },
     inExam: `Read what failed. Unsupported but plausible → groundedness. Unsafe action with a correct answer → trajectory. Leak or injection → security. Slow or expensive → latency or cost.`,
     traps: [
-      { t: "More of the same", d: "Expanding a test set drawn from the same distribution keeps the same blind spot." },
-      { t: "Accuracy vs. groundedness", d: "Matching a stale reference answer is not being supported by current sources." },
-      { t: "Output-only grading of agents", d: "Misses unsafe or wasteful trajectories." }
+      { t: "More of the same", d: "Expanding a test set drawn from the same distribution keeps the same blind spot.", fix: "Add the missing dimension or slice (new field, edge cases, a different metric), not more of the same." },
+      { t: "Accuracy vs. groundedness", d: "Matching a stale reference answer is not being supported by current sources.", fix: "Check groundedness: is each claim supported by the current sources?" },
+      { t: "Output-only grading of agents", d: "Misses unsafe or wasteful trajectories.", fix: "Grade the trajectory: tools called, parameters, order and side effects." }
     ],
     rules: [
-      ["Confident answer unsupported by sources", "Add a groundedness metric"],
-      ["Right answer reached by an unsafe or wasteful tool path", "Add trajectory grading"],
-      ["Leak or injection reached production", "Add security tests (injection, cross-tenant)"]
+      ["A confident, plausible answer isn't supported by the provided or retrieved sources, yet the eval passed", "Add a groundedness metric (share of claims supported by cited spans)", "Accuracy against a reference doesn't check support by sources; matching a stale reference isn't the same as being grounded."],
+      ["The agent got the right answer by an unsafe or wasteful tool path (e.g. booked a fare when the user only asked for prices, deleted drafts while 'cleaning up')", "Add trajectory grading: assert which tools may be called, with which parameters, in what order", "Final-output grading can't see side effects. Only trajectory grading catches them."],
+      ["A data leak or prompt injection reached production", "Add security tests: injection success rate and cross-tenant leakage tests", "Security is its own dimension; accuracy tests never probe it."],
+      ["Harmful or policy-violating output reached users", "Add a safety metric: policy-violation rate on red-team sets", "Safety is a separate dimension from accuracy."],
+      ["The system breached its SLA or budget though accuracy passed", "Add latency (p50/p95/p99) and cost (tokens and $ per completed task) metrics", "An eval that measures only accuracy can't catch slow or expensive behavior."],
+      ["Production errors are on a field the eval never graded, or a case type it never included (e.g. near-duplicate customer names)", "Grade that field and add those edge cases", "More cases from the same distribution keep the same blind spot."],
+      ["The answer was wrong because the wrong context was retrieved, or the plan was poor", "Grade intermediate artifacts (retrieved context, plan), not only the final output", "Grading the intermediate step shows which stage to fix."],
+      ["The suite only runs before release, and behavior changed in production", "Add drift sampling: grade a nightly sample of live traffic", "A coverage gap can be a missing moment, not only a missing dimension."],
+      ["The team wants fast feedback on every merge and full coverage without high cost", "A small smoke eval in CI that blocks the merge, plus the full suite through the Batch API", "The Academy's lifecycle: smoke in CI, full suite in Batch at about half cost, drift sampling after launch."],
+      ["An option says 'add more test cases like the current ones'", "Reject it unless the new cases cover the missing dimension or slice", "Expanding the same distribution repeats the blind spot."]
     ],
     terms: [
       ["Groundedness", "The degree to which output claims are supported by the provided or retrieved context."],
@@ -101,16 +108,24 @@
     example: { title: "Worked example", html: `<p>An insurer gates releases on 'agent-rated helpfulness'. Production complaints concern wrong payout amounts on multi-vehicle claims, which make up 12% of traffic and 0% of the eval set. Fix: derive the criterion 'amount matches the adjudicated payout', sample multi-vehicle claims in proportion, code-grade amounts, and LLM-grade the explanations.</p>` },
     inExam: `Pick the criterion tied to the stated business outcome, and the test set that mirrors production, including its critical slices.`,
     traps: [
-      { t: "Proxy metrics", d: "Generic similarity or 'helpfulness' scores that don't track the business outcome." },
-      { t: "Happy-path datasets", d: "Synthetic, clean inputs that miss the deployed distribution." },
-      { t: "Average-only gates", d: "A good average can hide a failing critical slice." },
-      { t: "Upgrading the model before reading failures", d: "Failed cases often point to a prompt fix that costs nothing. Try that before paying for a bigger model." }
+      { t: "Proxy metrics", d: "Generic similarity or 'helpfulness' scores that don't track the business outcome.", fix: "Tie the criterion to the business outcome (e.g. resolved without reopen, amount matches adjudication)." },
+      { t: "Happy-path datasets", d: "Synthetic, clean inputs that miss the deployed distribution.", fix: "Sample real, stratified traffic including edge and adversarial cases." },
+      { t: "Average-only gates", d: "A good average can hide a failing critical slice.", fix: "Set thresholds for each critical slice as well as the overall score." },
+      { t: "Upgrading the model before reading failures", d: "Failed cases often point to a prompt fix that costs nothing. Try that before paying for a bigger model.", fix: "Read the failed cases and fix the prompt before upgrading the model." }
     ],
     rules: [
-      ["Release gate", "Thresholds per critical slice plus the overall score"],
-      ["Model swap", "Broad, distribution-matched set plus downstream contract tests"],
-      ["Objective field correctness", "Code-graded checks"],
-      ["Open-ended quality", "LLM rubric calibrated against human labels"]
+      ["The eval must decide a release gate", "Pass thresholds per critical slice (high-stakes categories) plus the overall score", "A good average can hide a failing critical slice."],
+      ["The eval must decide a model swap", "A broad, distribution-matched set plus format and contract tests for each downstream consumer", "Model changes affect everything; downstream systems must not break."],
+      ["The eval must decide a prompt change", "A regression set focused on the changed behavior, plus a general set", "Targets the change without losing broad coverage."],
+      ["The field is objectively right or wrong (amounts, dates, schema validity)", "Code-graded checks (exact match, numeric tolerance)", "Cheapest, fastest and deterministic."],
+      ["Open-ended quality (tone, explanation quality)", "An LLM judge with a rubric, calibrated against human labels", "LLM grading is fast and flexible, but must be tested for reliability before you scale it."],
+      ["Ambiguous or high-stakes cases, or gold labels needed", "Human grading", "Most flexible, but slow and expensive, so use it where it matters and to calibrate judges."],
+      ["The criterion is 'helpfulness' or a similarity score (BLEU), and complaints are about a business outcome (wrong payouts)", "Derive the criterion from the business outcome (e.g. 'amount matches the adjudicated payout')", "Proxy metrics don't track the outcome the system exists for."],
+      ["A slice that's 12% of traffic is 0% of the eval set", "Sample the test set in proportion to production (stratified), with edge and adversarial cases", "The eval must resemble the deployed distribution."],
+      ["Choice: 40 hand-graded examples, or 800 real cases auto-graded in code plus a calibrated LLM judge", "The 800 auto-graded cases; keep the human labels to calibrate the judge", "Anthropic's guidance: be task-specific, automate, and prefer volume over a few hand-graded items."],
+      ["Failed cases in a new eval, and someone proposes a bigger model", "Read the failures and fix the prompt first", "Failures often point to a free prompt fix; the Academy course fixes the prompt before upgrading."],
+      ["Building the first eval for a feature", "A minimum viable eval: real inputs with expected answers, exact fields graded by code, free text by an LLM judge with a rubric", "Start small and automated, then grow."],
+      ["Which edge cases to include", "Irrelevant or missing input, very long input, harmful input, and ambiguous cases where even humans disagree", "These are the edge cases Anthropic's eval guide lists."]
     ],
     terms: [
       ["Deployed distribution", "The real mix of inputs the system receives in production."],
@@ -174,15 +189,21 @@
     example: { title: "Worked example", html: `<p>A judge's scores on an unchanged system rose 6 points after the judge was quietly moved to a newer model. That's judge drift. Pin the judge version, and re-baseline against the human-labeled gold set before comparing systems again.</p>` },
     inExam: `Read the numbers in the stem: order-dependence means position bias, length correlation means verbosity bias, own-family preference means self-preference, and a change over time with no system change means drift.`,
     traps: [
-      { t: "More effort for the judge", d: "Doesn't remove systematic bias." },
-      { t: "Same model judging itself", d: "Invites self-preference." },
-      { t: "Dropping human review", d: "Removes the calibration target." }
+      { t: "More effort for the judge", d: "Doesn't remove systematic bias.", fix: "Apply the correction for the specific bias (both orders, length-neutral rubric, different judge, pinned version)." },
+      { t: "Same model judging itself", d: "Invites self-preference.", fix: "Use a judge from a different model family, or calibrate on human-labeled pairs." },
+      { t: "Dropping human review", d: "Removes the calibration target.", fix: "Keep human labels as the calibration target and re-check agreement periodically." }
     ],
     rules: [
-      ["Result flips with order", "Evaluate both orders and average"],
-      ["Longer outputs favored", "Rubric that doesn't reward length, or length control"],
-      ["Prefers its own family's outputs", "Different judge model, or calibration"],
-      ["Scores drift with no system change", "Pin the judge version and re-check on a gold set"]
+      ["The judge's preference changes when the A/B order is swapped (e.g. A wins 71%, then 44% after swapping)", "Position bias: evaluate both orders and average (or count a win only when both orders agree), and randomize order", "Evaluating both orders cancels the position effect."],
+      ["Longer outputs win more often than humans agree, with order already randomized", "Verbosity bias: a rubric with explicit criteria that doesn't reward length, or a length-controlled comparison", "The rubric must score what humans value, not length."],
+      ["The judge favors outputs from its own model family", "Self-preference: use a different judge model, or calibrate on human-labeled pairs", "A model judging its own family invites bias."],
+      ["Scores shift over time with no change to the system (judge model updated or prompt edited)", "Judge drift: pin the judge model version and prompt; re-check against a fixed gold set", "You can't compare systems if the ruler moves."],
+      ["The judge is asked to 'rate quality 1–10'", "Specific, decomposed rubrics: one criterion per score, with what earns each grade", "Vague rubrics give inconsistent scores."],
+      ["Judge results must be aggregated at scale", "Have the judge return only correct/incorrect or a 1–5 score", "Empirical outputs aggregate cleanly."],
+      ["Complex judgments", "Let the judge reason first: thinking on, a short justification before the score, reference answers where possible", "The docs recommend a grader that reasons before scoring."],
+      ["Before trusting a new judge", "Measure agreement with human labels (percent agreement or Cohen's kappa), and re-measure periodically", "Human labels are the calibration target."],
+      ["Someone proposes higher effort or a bigger judge model to remove a bias", "Apply the bias-specific correction instead", "More effort doesn't remove a systematic bias."],
+      ["Someone proposes dropping human review once the judge is in place", "Keep a human-labeled set", "Without it you can't detect bias or drift."]
     ],
     terms: [
       ["LLM-as-judge", "Using a model with a rubric to grade outputs at scale."],
@@ -251,16 +272,25 @@
     example: { title: "Worked example", html: `<p>Budget: 900 calls; pilot variance is high (same case flips 20% of the time). Design: 150 stratified cases × 2 configs × 3 trials = 900. Compare per-case mean pass rates in a paired analysis and report a 95% CI on the difference.</p>` },
     inExam: `Check the arithmetic against the budget first, then check that the design has repeated trials and pairing. Before/after comparisons across different time periods are confounded.`,
     traps: [
-      { t: "One run each", d: "Can't separate noise from effect." },
-      { t: "Over budget", d: "A statistically ideal design that breaks the stated budget is wrong." },
-      { t: "Sequential production comparison", d: "Different weeks, different traffic." },
-      { t: "Treating related questions as independent", d: "Questions that share a passage or document are correlated; cluster the standard errors or the confidence interval is too narrow." },
-      { t: "A win on 50 sessions per arm", d: "The course shows a 'winner' at that size that was noise. Size the test before you read the result." }
+      { t: "One run each", d: "Can't separate noise from effect.", fix: "Run several trials per case and compare paired per-case means." },
+      { t: "Over budget", d: "A statistically ideal design that breaks the stated budget is wrong.", fix: "Fit the design to the budget: cases × configs × trials ≤ budget." },
+      { t: "Sequential production comparison", d: "Different weeks, different traffic.", fix: "Run both arms at the same time with a randomized split." },
+      { t: "Treating related questions as independent", d: "Questions that share a passage or document are correlated; cluster the standard errors or the confidence interval is too narrow.", fix: "Cluster the standard errors for questions that share a source." },
+      { t: "A win on 50 sessions per arm", d: "The course shows a 'winner' at that size that was noise. Size the test before you read the result.", fix: "Work out the sample size from the smallest effect worth detecting before reading results." }
     ],
     rules: [
-      ["High run-to-run variance", "Multiple trials per case, paired comparison"],
-      ["Fixed call budget", "cases × configs × trials ≤ budget"],
-      ["Online test", "Concurrent randomized split with a predefined metric"]
+      ["High run-to-run variance (the same case flips outcome between runs)", "Several trials per case per config, compare per-case means in a paired analysis", "One run each can't separate noise from effect."],
+      ["A fixed call budget", "Check cases × configs × trials ≤ budget before anything else", "A statistically ideal design that breaks the budget is wrong."],
+      ["Run-to-run variance is high vs cases differ a lot", "High variance → more trials per case; cases differ a lot → more cases", "That's the trade-off within a fixed budget."],
+      ["Comparing a prompt change and a model change", "Change one variable at a time", "Changing both together means you can't tell which caused the effect."],
+      ["Both configs can run on the same questions", "Paired comparison per case", "Pairing cancels out how hard each case is."],
+      ["Reporting the result", "The difference with a confidence interval (or a paired significance test) and the standard error of the mean, not two bare scores", "Anthropic's eval-statistics post recommends reporting standard errors."],
+      ["Several questions share one passage or document", "Cluster the standard errors", "Correlated questions treated as independent give a confidence interval that's too narrow."],
+      ["How many questions or sessions are needed", "Power analysis from the smallest effect worth detecting", "Small evals can only detect large differences (e.g. a 5-point lift from 70% at 80% power and 5% significance needs about 1,500 sessions per group)."],
+      ["An online A/B test in production", "A concurrent randomized split, consistent assignment per user, one primary metric chosen in advance, run until powered", "Comparing this week's B against last week's A is confounded by different traffic."],
+      ["A regulated setting where users can't see an unproven candidate", "Shadow testing: run the candidate on live inputs without showing its output", "Safer, but you lose the downstream signal of what users did next."],
+      ["A 'winner' appears after 50 sessions per arm", "Don't ship on it; size the test first", "The prep course shows such a win was noise."],
+      ["The result is statistically significant", "Also check the effect is big enough to matter, and watch for interaction effects and seasonality", "Significant isn't the same as worth shipping."]
     ],
     terms: [
       ["Run-to-run variance", "Differences in output and score when the same input and config run multiple times."],
@@ -329,16 +359,21 @@
     example: { title: "Worked example", html: `<p>Trace: the agent called <code>get_balance(account="12-345")</code>, got <code>{"error":"invalid format, expected 12345"}</code>, then answered 'balance unavailable'. The root cause is a tool error caused by a parameter-format mismatch. Fix the tool description and schema (show the format, validate and normalize it) rather than the model.</p>` },
     inExam: `If the correct fact is in the retrieved chunk, it isn't retrieval. If the tool returned an error, look there before blaming the prompt or model.`,
     traps: [
-      { t: "Raising top-k for hallucination", d: "The right chunk was already there." },
-      { t: "Upgrading the model for a tool error", d: "A larger model still sends malformed parameters if the contract is unclear." },
-      { t: "Prompt tweaks for retrieval misses", d: "The model can't use facts it never saw." }
+      { t: "Raising top-k for hallucination", d: "The right chunk was already there.", fix: "For hallucination, require quotes or citations and check groundedness." },
+      { t: "Upgrading the model for a tool error", d: "A larger model still sends malformed parameters if the contract is unclear.", fix: "Fix the tool's description, schema and validation." },
+      { t: "Prompt tweaks for retrieval misses", d: "The model can't use facts it never saw.", fix: "Fix retrieval so the fact reaches the context." }
     ],
     rules: [
-      ["Fact missing from context", "Retrieval or tool fix"],
-      ["Fact present, answer unfaithful", "Citations plus a groundedness check"],
-      ["Tool returned an error", "Fix the tool contract, validation and handling"],
-      ["Consistent misbehavior on an instruction", "Revise the prompt"],
-      ["Correct inputs, reasoning fails on hard cases", "Raise effort or tier, or decompose"]
+      ["The needed fact never reached the model's context (e.g. Q3 report not retrieved)", "Retrieval or tool fix (chunking, contextual retrieval, hybrid search, rerank, filters, freshness)", "The model can't use facts it never saw; prompt tweaks won't help."],
+      ["The fact was in context but the answer contradicts it or adds unsupported claims (chunk says 30 days, answer says 60)", "Hallucination: require quotes or citations, add a groundedness check, allow 'not found'", "More chunks won't help when the right one is already there."],
+      ["The tool returned an error, wrong parameters, empty results or a timeout", "Fix the tool contract and description, add validation, normalization, error handling and retries", "A bigger model still sends malformed parameters if the contract is unclear."],
+      ["An instruction is ambiguous or missing, and the model consistently does the 'wrong' thing", "Revise the prompt (scope, format, edge cases)", "Consistent misbehavior is a specification problem, not a model problem."],
+      ["Right context and clear instructions, but reasoning fails on the hard cases", "Model mismatch: raise effort or tier for that route, or decompose the task", "The task exceeds the current tier or effort level."],
+      ["The fact was missing and the model estimated an answer anyway", "Fix retrieval and add a 'not found' fallback to the prompt", "Two causes: the retrieval miss, and a missing fallback policy."],
+      ["A model was swapped without re-running evals and quality fell", "Model mismatch: eval-gated model selection", "The prep course's taxonomy treats an un-evaluated swap as model mismatch."],
+      ["A multi-agent run failed", "Tell a recoverable subagent failure (retry or flag it) from an unrecoverable orchestrator failure, using a trace that spans both", "Each needs a different response."],
+      ["The order to check a trace in", "Was the information in context? → Was the instruction clear? → Is the answer faithful? → Is the reasoning right on hard cases?", "Each 'no' points to one category: retrieval/tool, prompt, hallucination, model mismatch."],
+      ["Reviewing outputs for action", "Classify them as acceptable, needs revision, or needs override", "The Discernment competency from AI Fluency, cited in the prep course."]
     ],
     terms: [
       ["Hallucination", "Model output not supported by, or contradicting, the information available to it."],
@@ -396,16 +431,24 @@
     example: { title: "Worked example", html: `<p>Telemetry: 70% of spend is input tokens; cache reads are 3% of input; the 15k system prompt is identical except for a per-request ID in the first line. Moving the ID after the breakpoint cuts input cost substantially, with zero quality impact. Do that before any model downgrade.</p>` },
     inExam: `Find the biggest bucket and the cheapest lever that keeps quality. A tier downgrade that evals show breaks the floor is a trap; so is Batch for interactive traffic.`,
     traps: [
-      { t: "Optimizing the small bucket", d: "Tuning something that is 5% of spend." },
-      { t: "Batch for interactive use", d: "Breaks real-time latency needs." },
-      { t: "Fast mode to save money", d: "It costs more, not less." },
-      { t: "Downgrading below the floor", d: "Violates the stated quality constraint." }
+      { t: "Optimizing the small bucket", d: "Tuning something that is 5% of spend.", fix: "Find the biggest spend or latency bucket and optimize that first." },
+      { t: "Batch for interactive use", d: "Breaks real-time latency needs.", fix: "Keep interactive traffic on the real-time API; Batch only for work that can wait." },
+      { t: "Fast mode to save money", d: "It costs more, not less.", fix: "Use fast mode only when latency matters more than cost; it costs more." },
+      { t: "Downgrading below the floor", d: "Violates the stated quality constraint.", fix: "Re-run evals after every optimization and stay above the floor." }
     ],
     rules: [
-      ["Low cache hit rate on a stable prefix", "Remove invalidators; fix breakpoint placement"],
-      ["Latency-tolerant bulk spend", "Batch API"],
-      ["Output-heavy spend", "Lower effort, length policy, structured outputs"],
-      ["Easy traffic on a large tier", "Route to a smaller tier if evals hold"]
+      ["Low cache hit rate on a large prefix that should be stable (e.g. a per-request ID or timezone at the top)", "Remove the invalidator (move it after the breakpoint) and fix breakpoint placement", "A free win: zero quality impact, so do it before any model downgrade."],
+      ["Latency-tolerant bulk work drives spend", "Batch API (50% off input and output)", "Most batches finish within an hour; results guaranteed within 24 hours. Not for interactive traffic, and not ZDR-eligible."],
+      ["Output tokens dominate spend", "Lower effort, add a length policy, use structured outputs", "Output costs come from verbosity, excess effort or a missing length policy."],
+      ["Easy traffic runs on a large tier", "Route it to a smaller tier if evals hold", "Every optimization must stay above the quality floor."],
+      ["One job or route dominates spend", "Optimize that one first", "Tuning something that's 5% of spend barely moves the total."],
+      ["Latency concentrates in tool calls", "Parallelize them, cache tool results, or speed up the tool", "Model-side levers won't help a tool bottleneck."],
+      ["Unused context, many idle tool definitions, or runaway loops", "Trim context, defer tools with tool search, cap loops and output length", "Free wins that come before any trade-off."],
+      ["Latency matters more than cost and the budget allows", "Fast mode on Fable 5.2 or Opus 5.5 (up to 2.5× output speed)", "It costs more (e.g. $8/$40 per MTok on Opus 5.5, double standard), isn't available with Batch, and switching speed invalidates the cache."],
+      ["An option proposes fast mode to save money", "Reject it", "Fast mode is premium-priced."],
+      ["A cheaper configuration falls below the quality floor in evals", "Reject it", "'Cheaper but below the floor' is a constraint violation. Measure cost per completed task."],
+      ["Order of levers", "Free wins → Batch → effort tuning → model routing (→ fast mode only for latency)", "Free wins come before trade-offs."],
+      ["You need to find where two requests' cache prefixes diverged", "Cache diagnostics: pass the previous response's ID", "It names where the requests diverged."]
     ],
     terms: [
       ["Cache hit rate", "The share of input tokens served from the prompt cache (cache_read_input_tokens)."],
@@ -472,14 +515,22 @@
     example: { title: "Worked example", html: `<p>Retirement in 120 days. The successor gains 4 points overall but regresses 8% on a 'refund eligibility' slice because it asks more clarifying questions. Response: stay pinned; re-tune the prompt to state when to ask versus decide; re-run the slice; canary; switch before retirement.</p>` },
     inExam: `The best answer usually combines pin + re-tune + re-baseline within the timeline, gated by regression results. 'Pin forever' and 'switch now because the average went up' are distractors.`,
     traps: [
-      { t: "Pin indefinitely", d: "Retirement ends it." },
-      { t: "Average-only go-decision", d: "Hides slice regressions that break downstream systems." },
-      { t: "Re-baselining real regressions", d: "Updating references to accept worse behavior." }
+      { t: "Pin indefinitely", d: "Retirement ends it.", fix: "Pin only while you prepare; migrate before the retirement date." },
+      { t: "Average-only go-decision", d: "Hides slice regressions that break downstream systems.", fix: "Check each slice and the downstream contract tests, not just the average." },
+      { t: "Re-baselining real regressions", d: "Updating references to accept worse behavior.", fix: "Fix the regression (re-tune) and keep the bar; re-baseline only legitimate changes." }
     ],
     rules: [
-      ["Successor regresses a slice; time remains", "Pin + re-tune + re-test the slice; switch before retirement"],
-      ["Legitimate style change breaks judges", "Re-baseline evals (references, rubrics)"],
-      ["Format drift breaks consumers", "Structured outputs plus contract tests"]
+      ["The successor regresses one slice and time remains before retirement", "Pin the current version, re-tune the prompt, re-test the slice, roll out in stages, switch before retirement", "Pinning only lasts until retirement, so fix the regression in the time you have."],
+      ["The successor changes style or format legitimately and breaks judges or references", "Re-baseline the evals (references, rubrics, thresholds)", "Legitimate change shouldn't fail the suite. Never re-baseline away a real regression."],
+      ["Format drift breaks a downstream consumer (e.g. JSON key order)", "Structured outputs to lock the format, fix the fragile consumer, verify with contract tests", "Lock the format and make the consumer robust."],
+      ["Retirement is very close (e.g. 30 days)", "Migrate now with fixes; you can't pin or defer past retirement", "After retirement, requests fail (404 not_found_error on the Messages API)."],
+      ["The successor's overall average went up, but a slice regressed", "Don't switch on the average; fix the slice first", "An average can hide a slice regression that breaks downstream systems."],
+      ["Migrating to Opus 5.5 from Opus 5", "Check the migration guide: remove sampling parameters, prefill, manual thinking budgets, disabling thinking and forced tool_choice; re-run an effort sweep (default medium vs high)", "These return errors or change behavior on the successor."],
+      ["Rolling out the successor", "Canary in stages, monitor, keep the pinned version available to roll back until retirement", "Limits the blast radius of an unseen regression."],
+      ["Deployed on Bedrock or Google-managed Vertex AI", "Check that platform's own retirement dates", "Published dates apply to Anthropic-operated platforms; Bedrock and Vertex AI set their own."],
+      ["You need to find every service still calling a deprecated model", "Export usage by API key and model from the Console's Usage page", "That finds the stragglers before retirement."],
+      ["How much notice to expect", "At least 60 days for publicly released models; email for active Claude API deployments", "On cloud platforms, check the dates yourself rather than waiting for an email."],
+      ["The meaning of each lifecycle state", "Active → Legacy (no more updates) → Deprecated (works, replacement and retirement date named) → Retired (requests fail)", "Every model ID is a pinned snapshot, so pinning means keeping the same ID."]
     ],
     terms: [
       ["Deprecation", "Announcement that a model will be retired; it remains available until the retirement date."],

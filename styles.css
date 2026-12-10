@@ -299,6 +299,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
 .trap { background: var(--bad-bg); border: 1px solid #f5c2bc; border-radius: 12px; padding: 12px 14px; }
 .trap b { color: var(--bad); }
 .trap p { margin: 6px 0 0; font-size: .9rem; }
+.trap .trap-fix { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #f5c2bc; }
+.trap .trap-fix b { color: var(--good); }
 .terms { display: grid; gap: 8px; margin: 0; }
 .terms > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
 .terms dt { font-weight: 700; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -327,6 +329,19 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
 .ref-domain h3 { margin: 18px 0 8px; }
 .ref-domain .weight-pill { background: var(--c); font-family: var(--sans); }
 .ref-domain td a, .terms dd a { color: var(--accent-ink); }
+.ref-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ref-lesson { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 12px; padding: 4px 16px 16px; margin: 0 0 18px; box-shadow: var(--shadow); }
+.ref-lesson h3 { font-size: 1.15rem; }
+.ref-lesson h3 a { text-decoration: none; }
+.ref-lesson h3 a:hover { color: var(--accent-ink); }
+.ref-lesson h4 { margin: 14px 0 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+table.rev th:first-child { width: 38%; }
+table.rev td.choose { font-weight: 600; }
+table.rev td.wrong { background: var(--bad-bg); }
+table.rev td.wrong b { color: var(--bad); }
+table.rev td.right { background: var(--good-bg); }
+.ref-quiz .ans { filter: blur(5px); cursor: pointer; user-select: none; transition: filter .15s; }
+.ref-quiz .ans.shown { filter: none; user-select: auto; }
 .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 18px; }
 .filters input, .filters select { font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .filters input { flex: 1; min-width: 220px; }
@@ -338,6 +353,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
   body { background: #fff; font-size: 11pt; }
   .ref-domain { break-inside: auto; }
   tr, .terms > div { break-inside: avoid; }
+  .ref-lesson { box-shadow: none; break-inside: auto; }
+  .ref-quiz .ans { filter: none; }
 }
 
 /* responsive */
@@ -362,4 +379,9 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
   .toc ol { columns: 1; }
   .lesson-foot .btn { max-width: none; flex: 1 1 100%; }
   .know th, .know td, .know code, .rules th, .rules td { overflow-wrap: anywhere; }
+  table.rev thead { display: none; }
+  table.rev tr { display: block; border-bottom: 1px solid var(--line); }
+  table.rev td { display: block; border-bottom: 0; padding: 6px 12px; }
+  table.rev td::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .ref-lesson { padding: 4px 10px 12px; }
 }

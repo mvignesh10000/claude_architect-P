@@ -373,13 +373,13 @@
 
       <h2 class="section-title">Exam traps</h2>
       <div class="grid traps">
-        ${l.traps.map((t) => `<div class="trap"><b>⚠ ${esc(t.t)}</b><p>${esc(t.d)}</p></div>`).join("")}
+        ${l.traps.map((t) => `<div class="trap"><b>⚠ ${esc(t.t)}</b><p>${esc(t.d)}</p><p class="trap-fix"><b>✅ Correct:</b> ${esc(t.fix)}</p></div>`).join("")}
       </div>
 
-      <h2 class="section-title">Decision rules</h2>
-      <table class="rules">
-        <thead><tr><th>If the scenario says…</th><th>Choose…</th></tr></thead>
-        <tbody>${l.rules.map(([s, c]) => `<tr><td>${esc(s)}</td><td>${esc(c)}</td></tr>`).join("")}</tbody>
+      <h2 class="section-title">Exam scenarios: what to choose</h2>
+      <table class="rules rev">
+        <thead><tr><th>If the exam scenario says…</th><th>Choose…</th><th>Why</th></tr></thead>
+        <tbody>${l.rules.map(([s, c, w]) => `<tr><td data-label="Scenario">${esc(s)}</td><td class="choose" data-label="Choose">${esc(c)}</td><td data-label="Why">${esc(w)}</td></tr>`).join("")}</tbody>
       </table>
 
       <h2 class="section-title">Key terms</h2>
@@ -447,41 +447,58 @@
     });
   }
 
-  // ---------- quick reference ----------
+  // ---------- quick reference (revision sheet) ----------
   function renderReference(only) {
     const ds = only ? [domainById(only)] : window.DOMAINS;
-    app.innerHTML = `
+    const shown = ds.flatMap((d) => lessonsOf(d.id));
+    const count = (k) => shown.reduce((n, l) => n + l[k].length, 0);
+    app.innerHTML = `<div class="ref-page">
       <nav class="crumbs"><a href="#/learn">Curriculum</a> › Quick Reference</nav>
       <div class="page-head">
-        <h1 class="page-title">Quick Reference</h1>
-        <button class="btn no-print" id="print">🖨 Print / save as PDF</button>
+        <h1 class="page-title">Quick Reference: last-minute revision</h1>
+        <div class="no-print ref-actions">
+          <button class="btn" id="quiz" aria-pressed="false">🙈 Hide answers</button>
+          <button class="btn" id="print">🖨 Print / save as PDF</button>
+        </div>
       </div>
-      <p class="lead">Every decision rule, trap and key term from the lessons, on one page per domain.</p>
+      <p class="lead">${count("rules")} exam scenarios and ${count("traps")} traps, lesson by lesson. Read the scenario, decide what you'd choose, then check the answer and the reason. Turn on <b>Hide answers</b> to test yourself: click a hidden cell to reveal it.</p>
       <div class="tabs no-print">
         <a class="btn small ${only ? "" : "active"}" href="#/reference">All domains</a>
         ${window.DOMAINS.map((d) => `<a class="btn small ${only === d.id ? "active" : ""}" href="#/reference/${d.id}">D${d.id}</a>`).join("")}
       </div>
-      ${ds.map((d) => {
-        const ls = lessonsOf(d.id);
-        const link = (l) => `<a href="${lessonHref(l)}">${l.id}</a>`;
-        return `
-          <section class="ref-domain" style="--c:${d.color}">
-            <h2>Domain ${d.id} · ${esc(d.name)} <span class="weight-pill">${d.weight}%</span></h2>
-            <h3>Decision rules</h3>
-            <table class="rules">
-              <thead><tr><th>If the scenario says…</th><th>Choose…</th><th>Lesson</th></tr></thead>
-              <tbody>${ls.flatMap((l) => l.rules.map(([s, c]) => `<tr><td>${esc(s)}</td><td>${esc(c)}</td><td>${link(l)}</td></tr>`)).join("")}</tbody>
-            </table>
-            <h3>Exam traps</h3>
-            <table class="rules">
-              <thead><tr><th>Trap</th><th>Why it's wrong</th><th>Lesson</th></tr></thead>
-              <tbody>${ls.flatMap((l) => l.traps.map((t) => `<tr><td><b>${esc(t.t)}</b></td><td>${esc(t.d)}</td><td>${link(l)}</td></tr>`)).join("")}</tbody>
-            </table>
-            <h3>Key terms</h3>
-            <dl class="terms">${ls.flatMap((l) => l.terms.map(([t, def]) => `<div><dt>${esc(t)}</dt><dd>${esc(def)}</dd></div>`)).join("")}</dl>
-          </section>`;
-      }).join("")}`;
+      ${ds.map((d) => `
+        <section class="ref-domain" style="--c:${d.color}">
+          <h2>Domain ${d.id} · ${esc(d.name)} <span class="weight-pill">${d.weight}%</span></h2>
+          ${lessonsOf(d.id).map((l) => `
+            <article class="ref-lesson">
+              <h3><a href="${lessonHref(l)}">${l.id} ${esc(l.title)}</a></h3>
+              <h4>Scenarios: what to choose</h4>
+              <table class="rules rev">
+                <thead><tr><th>If the exam scenario says…</th><th>Choose…</th><th>Why</th></tr></thead>
+                <tbody>${l.rules.map(([s, c, w]) => `<tr><td data-label="Scenario">${esc(s)}</td><td class="ans choose" data-label="Choose">${esc(c)}</td><td class="ans" data-label="Why">${esc(w)}</td></tr>`).join("")}</tbody>
+              </table>
+              <h4>Exam traps</h4>
+              <table class="rules rev">
+                <thead><tr><th>❌ What's wrong (the trap)</th><th>✅ What's correct</th></tr></thead>
+                <tbody>${l.traps.map((t) => `<tr><td class="wrong" data-label="❌ Wrong"><b>${esc(t.t)}.</b> ${esc(t.d)}</td><td class="ans right" data-label="✅ Correct">${esc(t.fix)}</td></tr>`).join("")}</tbody>
+              </table>
+            </article>`).join("")}
+          <h3>Key terms</h3>
+          <dl class="terms">${lessonsOf(d.id).flatMap((l) => l.terms.map(([t, def]) => `<div><dt>${esc(t)}</dt><dd>${esc(def)}</dd></div>`)).join("")}</dl>
+        </section>`).join("")}
+      </div>`;
+    const page = app.querySelector(".ref-page");
     app.querySelector("#print").addEventListener("click", () => window.print());
+    const quiz = app.querySelector("#quiz");
+    quiz.addEventListener("click", () => {
+      const on = page.classList.toggle("ref-quiz");
+      quiz.setAttribute("aria-pressed", String(on));
+      quiz.textContent = on ? "👁 Show answers" : "🙈 Hide answers";
+      page.querySelectorAll(".ans.shown").forEach((c) => c.classList.remove("shown"));
+    });
+    app.querySelectorAll(".ans").forEach((c) => c.addEventListener("click", () => {
+      if (page.classList.contains("ref-quiz")) c.closest("tr").querySelectorAll(".ans").forEach((a) => a.classList.toggle("shown"));
+    }));
   }
 
   // ---------- glossary ----------

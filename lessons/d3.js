@@ -27,17 +27,21 @@
     example: { title: "Worked example", html: `<p>A sales-insights agent has: CRM read/write, a data-warehouse admin connection, Slack (any channel) and web browsing. It only produces weekly pipeline summaries for one channel. Make CRM read-only, replace warehouse admin with a <code>pipeline_metrics(quarter)</code> view tool, scope Slack to the #sales-insights channel, and remove browsing.</p>` },
     inExam: `Choose the option that removes or narrows tools while leaving the <b>stated use case</b> intact. Prompt rules telling the model to use tools carefully don't count as scoping.`,
     traps: [
-      { t: "'For future use'", d: "Keeping unused tools for hypothetical needs breaks least privilege." },
-      { t: "Prompt-only restriction", d: "'Only query your own rows' while the tool can query anything." },
-      { t: "Gating instead of scoping", d: "Human approval on an over-broad tool slows the work and leaves the risk in place." },
-      { t: "Logging instead of removing", d: "An audit log is a detective control: it records the damage, it doesn't prevent it. If the tool isn't needed, remove it." }
+      { t: "'For future use'", d: "Keeping unused tools for hypothetical needs breaks least privilege.", fix: "Keep only the tools the current use case needs; add others when a real need appears." },
+      { t: "Prompt-only restriction", d: "'Only query your own rows' while the tool can query anything.", fix: "Scope the tool itself (read-only, caller's identity, specific resources)." },
+      { t: "Gating instead of scoping", d: "Human approval on an over-broad tool slows the work and leaves the risk in place.", fix: "Narrow or remove the tool first; human approval is only a compensating control." },
+      { t: "Logging instead of removing", d: "An audit log is a detective control: it records the damage, it doesn't prevent it. If the tool isn't needed, remove it.", fix: "Remove unneeded tools; logging is a detective control that only records the damage." }
     ],
     rules: [
-      ["Tool unused by the use case", "Remove it"],
-      ["Tool broader than needed", "Scope it to read-only, the caller's identity, specific resources"],
-      ["Generic tool (SQL, HTTP)", "Replace it with narrow, purpose-built tools"],
-      ["Large catalog", "Tool search with deferred loading"],
-      ["Unneeded write tool on a read-only agent", "Remove it (elimination) rather than adding confirmation or logging"]
+      ["The agent holds a tool that no step of its use case needs (e.g. an FAQ bot with send_email, browsing on a summary agent)", "Remove it", "Elimination is the top rung: the risky action can't happen at all. 'Keep it for future use' breaks least privilege."],
+      ["A tool is needed but broader than necessary (read/write when only reads are used; all tenants; any Slack channel)", "Scope it down: read-only, the caller's identity, specific resources or one channel", "The action stays available but its blast radius shrinks."],
+      ["A generic tool such as raw SQL or arbitrary HTTP is used for one narrow job", "Replace it with narrow, purpose-built tools (e.g. get_order(order_id), create_ticket(fields))", "A narrow tool can only do the intended thing, and it is easier for the model to choose correctly."],
+      ["The catalog is large or tools return bulky outputs", "Tool search with deferred loading; tools that return summaries or IDs instead of whole records", "Fewer loaded tokens and better tool selection."],
+      ["A read-only agent can reach write or delete tools on a shared MCP server (e.g. close_ticket, delete_ticket)", "Expose only the read tools to it (an allowlist or a read-only server)", "Removing the write tools eliminates the risk. Confirmation, logging or a prompt rule leaves it in place."],
+      ["Options for an over-broad tool include: remove it, scope it, add human confirmation, add an audit log, add a 'never do X' prompt rule", "Choose the highest rung that keeps the use case working: remove/replace → scope → confirmation → audit log → prompt rule", "Elimination beats reduction, which beats compensating (confirmation), detective (logs) and instruction-only controls."],
+      ["Several subagents share one broad tool set", "Give each subagent only the tools for its subtask (e.g. read-only search for research, no network for the writer)", "This contains the damage if one is compromised and keeps each context small."],
+      ["The agent wraps every API endpoint as its own tool", "Fewer, well-chosen tools: consolidate steps usually chained (e.g. search_contacts instead of list_contacts) and namespace related tools", "That is Anthropic's tool-writing guidance; it improves selection and reduces tokens."],
+      ["The stated reason for keeping a tool is 'the model is told to use it carefully'", "Doesn't count as scoping; restrict the tool itself", "Injected content can override instructions. Least privilege is the main way to limit what prompt injection can do."]
     ],
     terms: [
       ["Least privilege", "Granting only the minimum access needed for the task."],
@@ -111,16 +115,26 @@
     example: { title: "Worked example", html: `<p>An IT-helpdesk agent resets passwords with a domain-admin service account, and any employee can chat with it. Escalation: an employee can get someone else's password reset. Mitigations: act with the requester's identity, require step-up verification for resets, scope the tool to the requester's own account, and keep the admin secret out of context.</p>` },
     inExam: `Ask two questions: can the model see or leak a secret, and can the agent do more than the user could? The right answer fixes both at the tool or identity layer, not in the prompt.`,
     traps: [
-      { t: "Encrypting the token in the prompt", d: "It's still in context, and decryption has to happen somewhere." },
-      { t: "Rotation alone", d: "This shortens the exposure window but doesn't remove the exposure or the escalation." },
-      { t: "A security-review agent", d: "Probabilistic, and it adds latency. It doesn't fix the posture." },
-      { t: "Authenticated means authorized", d: "A valid identity says nothing about scope. Check what that identity is allowed to do at each hop." },
-      { t: "Clean API, leaky logs", d: "The course's example: SSNs and PHI showed up in the application's request logs. Fix it with server-side redaction and by retrieving only the needed fields, not by trusting the API's retention setting." }
+      { t: "Encrypting the token in the prompt", d: "It's still in context, and decryption has to happen somewhere.", fix: "Remove the secret from the model's context entirely; let the tool or egress layer attach it." },
+      { t: "Rotation alone", d: "This shortens the exposure window but doesn't remove the exposure or the escalation.", fix: "Rotate, and also remove the exposure and narrow the scope." },
+      { t: "A security-review agent", d: "Probabilistic, and it adds latency. It doesn't fix the posture.", fix: "Fix the posture deterministically at the tool and identity layer." },
+      { t: "Authenticated means authorized", d: "A valid identity says nothing about scope. Check what that identity is allowed to do at each hop.", fix: "Check authorization at every hop: does the presented identity's scope match the end user's?" },
+      { t: "Clean API, leaky logs", d: "The course's example: SSNs and PHI showed up in the application's request logs. Fix it with server-side redaction and by retrieving only the needed fields, not by trusting the API's retention setting.", fix: "Redact server-side before logging and retrieve only the fields the task needs." }
     ],
     rules: [
-      ["Secret visible to the model", "Move credential handling to the tool or egress layer"],
-      ["Agent acts with more rights than the user", "Per-user delegated, scoped auth"],
-      ["Multi-tenant", "Tenant-bound tokens and server-side filters"]
+      ["An API key or token sits in the system prompt, tool parameters or anywhere the model can read it", "Keep secrets out of model context: the tool or egress layer attaches credentials server-side", "Anything in context can leak through outputs or injection; encrypting it there doesn't help because it must be decrypted somewhere."],
+      ["Secrets are in the agent sandbox's environment variables, readable by its bash tool", "Inject credentials at egress (vault-style substitution) or keep them host-side behind a narrow custom tool", "The agent can do its job without ever seeing the secret."],
+      ["Long-lived static API keys", "Short-lived, scoped tokens; rotation; Workload Identity Federation (exchange an OIDC token for a short-lived Claude API token)", "No static sk-ant- key to store, leak or rotate."],
+      ["One shared service account acts for every user, so a user can reach data through the agent they couldn't reach directly", "Per-user delegated auth (OAuth on behalf of the user) so actions carry the user's own permissions", "This is the confused-deputy problem: privilege escalation through a broader identity."],
+      ["An admin-scoped token is used for a read-only or narrow task (e.g. org-admin PAT to publish release notes)", "The minimum scopes, short-lived (e.g. repo-scoped, contents-write only), behind a narrow tool", "Narrow scope fixes escalation; keeping it out of the agent's environment fixes exposure."],
+      ["Multi-tenant SaaS", "Tenant-bound credentials and server-side data filters; a separate API key per tenant for attribution", "Cross-tenant access must be impossible, not just discouraged, and usage or rate-limit breaches trace to the tenant."],
+      ["An MCP server forwards the client's token to an upstream API (token passthrough)", "The server accepts only tokens issued for itself (audience-bound) and uses its own token for upstream calls", "The MCP spec calls passthrough an anti-pattern: it breaks audience validation and audit trails."],
+      ["An API key shipped inside a mobile or browser app has leaked", "Revoke and rotate the key first, then move the Claude calls behind your own backend", "A leaked key is compromised until revoked; the root cause is a secret on the client."],
+      ["Secrets or PII (SSNs, PHI) appear in application request logs", "Redact before logging, restrict log access, and fetch only the fields the task needs", "The API doesn't retain content by default, but your own logs can. Don't rely on the API's retention setting."],
+      ["The user's role or data scope is taken from the prompt", "Inject identity and role server-side from SSO; authorization mirrors the enterprise's existing permission model", "Anything in the prompt can be claimed or injected."],
+      ["Every user authenticates correctly, but the agent can read all customers' records", "Fix authorization at each hop: check which identity is presented and whether its permissions match the end user's", "Authentication says who is calling; authorization says what they may do. A valid identity says nothing about scope."],
+      ["Audit logs show only the service account that made each call", "Record which end user each action was taken for (e.g. Managed Agents vaults per user)", "Attribution is needed to investigate misuse."],
+      ["A leaked key must be hard to use from outside the company network", "IP allowlisting (beta) on the organization", "Covered requests are accepted only from listed ranges."]
     ],
     terms: [
       ["Confused deputy", "A privileged component tricked into misusing its authority on behalf of a less-privileged party."],
@@ -194,16 +208,22 @@
     example: { title: "Worked example", html: `<p>RAG Q&A: accuracy 91% against a 90% floor (met); p95 6.2 s against a 4 s SLA (binding). The calls run serially: a query-rewrite call, then retrieval, then the answer. Fix: parallelize what's independent, cache the static system prompt and drop query rewriting if evals hold. Don't switch to a smaller tier first, because accuracy has only 1 point of headroom.</p>` },
     inExam: `A distractor will improve the <b>non-binding</b> metric. Another will relieve the binding one by breaking the other's floor.`,
     traps: [
-      { t: "Improving the wrong metric", d: "Raising accuracy when latency is the problem." },
-      { t: "Breaking the other floor", d: "Downgrading the tier for latency when accuracy is already at its floor." },
-      { t: "Ignoring free levers", d: "Caching and parallelizing usually come before trade-offs." },
-      { t: "Streaming to meet a total-time SLA", d: "Streaming helps time to first token, not total completion time. If the SLA is on the full response, streaming alone doesn't meet it." }
+      { t: "Improving the wrong metric", d: "Raising accuracy when latency is the problem.", fix: "Identify the binding constraint from the stem's numbers and relieve that one." },
+      { t: "Breaking the other floor", d: "Downgrading the tier for latency when accuracy is already at its floor.", fix: "Relieve the binding constraint with a lever that keeps the other metric above its floor." },
+      { t: "Ignoring free levers", d: "Caching and parallelizing usually come before trade-offs.", fix: "Use the free levers (caching, parallelizing) before any trade-off." },
+      { t: "Streaming to meet a total-time SLA", d: "Streaming helps time to first token, not total completion time. If the SLA is on the full response, streaming alone doesn't meet it.", fix: "For a total-time SLA, reduce the actual completion time: fewer or faster serial stages, shorter outputs." }
     ],
     rules: [
-      ["Latency binding, accuracy at its floor", "Caching, parallelizing, trimming context before any tier or effort cut"],
-      ["Accuracy binding, latency headroom", "Reranking, deeper retrieval, higher effort or tier"],
-      ["Both tight", "Free levers first, then targeted routing"],
-      ["Users complain the app 'feels slow' but total time is within SLA", "Stream the response to cut time to first token"]
+      ["Latency is the binding constraint and accuracy sits at (or just above) its floor", "Free levers first: prompt caching, parallelizing independent calls, trimming context or output, removing a serial stage. Then re-run evals", "These cut latency without costing accuracy. A smaller tier or lower effort could break the accuracy floor."],
+      ["Accuracy is binding and there is latency headroom", "Reranking, deeper retrieval, higher effort or a larger tier", "You can spend latency to buy accuracy."],
+      ["Accuracy is low because the right chunk is ranked too low (e.g. at 8–15 when top-5 is used)", "Retrieve more (e.g. top-30) and rerank to a small top-k", "Deeper retrieval finds the chunk; reranking keeps the context small."],
+      ["Both latency and accuracy are tight", "Free levers first, then targeted routing (verify only high-value or low-confidence answers)", "Spend extra effort selectively instead of on every request."],
+      ["Users say the app 'feels slow' but total time is within the SLA", "Stream the response to cut time to first token", "Streaming improves perceived responsiveness."],
+      ["The SLA is on the full response time and an option offers streaming", "Reject streaming as the fix; cut total time (fewer or faster serial stages)", "Streaming doesn't shorten the total time to the full response."],
+      ["Several serial calls (e.g. query rewrite → retrieval → answer) exceed the p95 SLA", "Remove, merge or speed up a whole stage, and run independent stages in parallel", "End-to-end latency is the sum of serial steps."],
+      ["Anthropic's recommended order for reducing latency", "Get a working prompt first, then: choose the right model → reduce prompt and output length → stream", "That is the order in Anthropic's latency guide."],
+      ["A cost or latency change (e.g. smaller tier) was just made", "Re-run evals to confirm accuracy still meets the floor", "A change that relieves one constraint can silently break the other."],
+      ["An option improves the metric that isn't binding", "Reject it", "Raising accuracy when latency is the problem fixes nothing the stem asked for."]
     ],
     terms: [
       ["Binding performance constraint", "The metric currently failing its target, which drives the change you make."],
@@ -278,16 +298,26 @@
     example: { title: "Worked example", html: `<p>A summarizer's outputs got truncated for a week after a prompt change made responses longer: <code>stop_reason: "max_tokens"</code> rose from 0.5% to 30%. Dashboards tracked only latency and errors. The missing signal was stop_reason distribution with an alert on change.</p>` },
     inExam: `If the failure returned 200 OK, status-code monitoring is never the answer. Find the semantic or per-tool signal that would have moved.`,
     traps: [
-      { t: "More logging, no alerts", d: "Longer retention helps forensics but doesn't detect anything." },
-      { t: "5xx alerts for 200-OK failures", d: "They miss empty or wrong successful responses." },
-      { t: "Redundancy instead of detection", d: "A second provider doesn't tell you the first one degraded." },
-      { t: "Alerting on mean latency", d: "A mean can stay flat while p99 doubles. Alert on tail percentiles." },
-      { t: "Logging full payloads for all traffic", d: "Costly and a privacy risk. Keep aggregates on everything and redacted payloads on a sample." }
+      { t: "More logging, no alerts", d: "Longer retention helps forensics but doesn't detect anything.", fix: "Add alerts on the right signals; retention alone detects nothing." },
+      { t: "5xx alerts for 200-OK failures", d: "They miss empty or wrong successful responses.", fix: "Monitor semantic and per-tool signals (empty-result rate, stop_reason, sampled quality)." },
+      { t: "Redundancy instead of detection", d: "A second provider doesn't tell you the first one degraded.", fix: "Detect degradation with signals and alerts first; redundancy is a separate availability decision." },
+      { t: "Alerting on mean latency", d: "A mean can stay flat while p99 doubles. Alert on tail percentiles.", fix: "Alert on tail percentiles (p95/p99)." },
+      { t: "Logging full payloads for all traffic", d: "Costly and a privacy risk. Keep aggregates on everything and redacted payloads on a sample.", fix: "Aggregates on everything, redacted full payloads on a sample." }
     ],
     rules: [
-      ["Failure returned 200 with empty or wrong content", "Per-tool semantic metrics (empty-result rate) plus sampled quality checks"],
-      ["Truncated outputs", "Monitor the stop_reason distribution"],
-      ["Can't attribute a bad output", "Trace IDs across model, tool and subagent spans"]
+      ["The failure returned HTTP 200 with empty or wrong content for days", "Per-tool semantic metrics (e.g. empty-result rate) plus sampled quality checks, with alerts on change", "Status-code monitoring can't see a successful response that is wrong."],
+      ["Outputs were truncated after a prompt change (e.g. stop_reason: \"max_tokens\" rose from 0.5% to 30%)", "Monitor the stop_reason distribution and alert on shifts", "Truncation returns 200 OK; only the stop_reason shows it."],
+      ["Refusals spiked and nobody noticed", "Track stop_reason: \"refusal\" and stop_details.category", "A refusal is a normal HTTP 200, invisible to error monitoring."],
+      ["Nobody can tell which step produced a bad output", "One trace ID per task across model, tool and subagent spans (OpenTelemetry-style; the Claude API and SDKs can export OTel traces, beta)", "Tracing lets you follow a bad output back through the steps that produced it."],
+      ["A RAG index silently stopped refreshing (e.g. an expired pipeline credential) and answers cited stale data", "An index freshness metric (age of newest document) plus alerts on ingestion job success or failure", "The failure is data staleness; freshness signals detect it directly."],
+      ["Answer quality dropped after a change, but errors, mean latency and tokens didn't move", "Online evals grading a sample of live traffic, plus traces showing what each answer retrieved", "Quality regressions throw no error; sampled grading catches drift."],
+      ["Alerts are on mean latency", "Alert on p95/p99", "A mean can stay flat while the tail users actually feel doubles."],
+      ["The team wants full payloads logged for all traffic", "Aggregate metrics on all traffic plus redacted, access-controlled full payloads on a sample", "Full logging of everything is costly and a privacy risk."],
+      ["Alerts fire only on absolute errors", "Alert on change from baseline (empty results 2% → 40%, citations falling, refusals spiking)", "Silent failures show up as shifts, not errors."],
+      ["Cost or cache efficiency is degrading", "Track the share of cache_read_input_tokens and use cache diagnostics; alert on spend anomalies (e.g. above 150% of the 7-day average)", "Cache misses and runaway spend return 200 OK."],
+      ["Behavior changed and you must know why", "Change attribution: model drift vs data drift vs model-update effects", "Each cause needs a different fix."],
+      ["What to log per call", "Request (model version, input tokens, prompt ID), response (output tokens, latency, stop reason), context (user role, session ID, cache applied) and outcome (accepted or rejected downstream)", "The prep course's four things per call; one trace should let you replay the decision."],
+      ["An option adds a second provider to 'catch' degradation", "Reject it as a detection fix; add the missing signal", "Redundancy doesn't tell you the first provider degraded."]
     ],
     terms: [
       ["Silent failure", "A failure that produces no error signal (e.g. HTTP 200 with empty data)."],
@@ -359,18 +389,27 @@
     example: { title: "Worked example", html: `<p>A 4M-document claims archive, 2k queries/hour, 2 s latency budget, frequent policy numbers in queries → RAG with hybrid search (BM25 catches policy numbers), contextual chunk headers, reranking to top-8, tenant filters, and a 'not found' fallback.</p>` },
     inExam: `Corpus fits and changes slowly → full context with caching. Huge corpus with tight latency → RAG. Live or structured data, or multi-hop → agentic search. For RAG quality questions, think contextual retrieval + hybrid + rerank + fallback.`,
     traps: [
-      { t: "RAG for a tiny corpus", d: "It adds infrastructure and retrieval misses when everything would fit in context." },
-      { t: "Full context for a huge or fast-changing corpus", d: "Cost and staleness." },
-      { t: "Access control in the prompt", d: "ACLs must filter retrieval, not instruct the model." },
-      { t: "Fine-tuning instead of retrieval", d: "Knowledge goes stale, can't be cited, and is costly to update." },
-      { t: "Changing the embedding model without re-indexing", d: "Vectors from different models aren't comparable. A new embedding model means re-embedding the corpus." },
-      { t: "Judging RAG only by final answers", d: "A bad answer can come from retrieval or from generation. Measure recall at k on its own." }
+      { t: "RAG for a tiny corpus", d: "It adds infrastructure and retrieval misses when everything would fit in context.", fix: "If the corpus fits, load it in full as a cached prefix." },
+      { t: "Full context for a huge or fast-changing corpus", d: "Cost and staleness.", fix: "For a huge or fast-changing corpus, use RAG or agentic search." },
+      { t: "Access control in the prompt", d: "ACLs must filter retrieval, not instruct the model.", fix: "Apply tenant, permission and date filters in retrieval." },
+      { t: "Fine-tuning instead of retrieval", d: "Knowledge goes stale, can't be cited, and is costly to update.", fix: "Use retrieval for changing knowledge: it stays fresh and citable." },
+      { t: "Changing the embedding model without re-indexing", d: "Vectors from different models aren't comparable. A new embedding model means re-embedding the corpus.", fix: "Re-embed the whole corpus when the embedding model changes, and pin the version." },
+      { t: "Judging RAG only by final answers", d: "A bad answer can come from retrieval or from generation. Measure recall at k on its own.", fix: "Measure retrieval recall at k separately from answer quality." }
     ],
     rules: [
-      ["Small, stable corpus; cross-document questions", "Full corpus as a cached prefix"],
-      ["Large corpus; tight latency; high QPS", "Pre-built RAG with contextual retrieval, hybrid search and reranking"],
-      ["Live, structured or code data; multi-hop", "Agentic search with tools"],
-      ["Low retrieval confidence", "Fallback: broaden or keyword search, clarify, or 'not found'"]
+      ["Small, stable corpus (under about 200k tokens) and questions span documents", "Put the full corpus in the prompt as a cached prefix", "Anthropic's Contextual Retrieval post suggests skipping RAG below ~200k tokens; caching keeps it cheap."],
+      ["Large corpus, high query volume, tight latency, mostly single-hop questions", "Pre-built RAG with contextual retrieval, hybrid search and reranking", "Only RAG scales to millions of documents within a tight budget."],
+      ["Live, structured or code data, or multi-hop questions (e.g. a monorepo that changes hourly; follow call chains)", "Agentic search with tools (grep, file read, symbol lookup, SQL, search APIs)", "A nightly index goes stale, and multi-hop questions need exploration. Accept higher latency."],
+      ["Queries contain exact identifiers (policy numbers, error codes, SKUs)", "Hybrid search: embeddings plus BM25", "Embeddings miss exact strings; BM25 catches them."],
+      ["Chunks lose their meaning out of context (e.g. 'the fee is 2%' with no plan named)", "Contextual retrieval: prepend a short chunk-specific context (usually 50–100 tokens) before embedding and BM25 indexing", "Anthropic reports top-20 retrieval failures cut by 49%, or 67% with reranking."],
+      ["Good chunks are retrieved but ranked too low", "Rerank to promote the best chunks into a small top-k", "Raises precision at a given k."],
+      ["Retrieval confidence is low (low scores, no results)", "Fallback: broaden or keyword search, ask a clarifying question, or answer 'not found in the sources'", "Guessing from weak context causes hallucinations."],
+      ["Users must only see documents they're allowed to see", "Filter by tenant, permission and date in the retrieval step (metadata on each chunk)", "ACLs must filter retrieval, not instruct the model."],
+      ["The embedding model is changed", "Re-embed the whole corpus with the new model (and pin the version)", "Vectors from different models or versions aren't comparable."],
+      ["A nightly re-index causes 'no relevant documents' for a while", "Build the new index alongside the old one and switch atomically", "Queries never hit a half-built index."],
+      ["You can't tell whether bad answers come from retrieval or generation", "Measure retrieval recall at k separately from answer quality", "Each stage needs its own metric so you know which to fix."],
+      ["Someone proposes fine-tuning to teach the model the company's documents", "Use retrieval instead", "Fine-tuned knowledge goes stale, can't be cited and is costly to update."],
+      ["Choosing chunk size", "Follow document structure (sections, tables) with overlap where context spans boundaries", "Small chunks match precisely but lose context; large chunks keep context but dilute the match and cost more tokens."]
     ],
     terms: [
       ["RAG", "Retrieval-augmented generation: retrieving relevant chunks and putting them in context for the model."],
@@ -439,16 +478,22 @@
     example: { title: "Worked example", html: `<p>A travel company: (1) a fare-calculation library used only by the booking agent, latency-critical → direct; (2) the loyalty-points service used by six agents and internal Claude Code users with central audit → remote MCP server; (3) a partner airline's rebooking agent that manages its own inventory and state → agent-to-agent handoff.</p>` },
     inExam: `Count the consumers and check the latency budget. One consumer with a tight budget → direct. Many consumers needing governance → MCP. Another agent owns the domain's state → handoff.`,
     traps: [
-      { t: "MCP everywhere", d: "Wrapping a single-use, co-located function in a server adds a hop and a process." },
-      { t: "Direct integrations everywhere", d: "N teams duplicating auth and audit logic breaks central governance." },
-      { t: "Handoff for deterministic functions", d: "A model turn adds latency and nondeterminism to a calculation." },
-      { t: "MCP connector to a local server", d: "The API's MCP connector needs a public HTTP endpoint; it can't reach a stdio server on a laptop or private network." }
+      { t: "MCP everywhere", d: "Wrapping a single-use, co-located function in a server adds a hop and a process.", fix: "Use a direct tool for a single-use, co-located function." },
+      { t: "Direct integrations everywhere", d: "N teams duplicating auth and audit logic breaks central governance.", fix: "Use a shared, governed MCP server when many teams need the same capability." },
+      { t: "Handoff for deterministic functions", d: "A model turn adds latency and nondeterminism to a calculation.", fix: "Call deterministic functions directly as a tool or API." },
+      { t: "MCP connector to a local server", d: "The API's MCP connector needs a public HTTP endpoint; it can't reach a stdio server on a laptop or private network.", fix: "Expose the server over Streamable HTTP with auth, or call it from your own MCP client." }
     ],
     rules: [
-      ["One consumer, tight latency, co-located", "Direct API or CLI tool"],
-      ["Many consumers; governance and discovery", "MCP server (remote, authenticated)"],
-      ["Another agent owns the domain's state and decisions", "Agent-to-agent handoff"],
-      ["Nightly CI job that needs Claude Code's tools", "Headless claude -p or the Agent SDK, with an allowlist of tools"]
+      ["One consumer, tight latency (e.g. under 50 ms), capability in the same container", "Direct API or CLI tool", "Minimal moving parts; an MCP server would add a hop and a process."],
+      ["Many consumers (several teams, Claude Code users, agents) needing central auth, audit and discovery", "A remote MCP server with OAuth-based per-user auth and central audit logging", "MCP turns M×N integrations into M+N, with governance in one place."],
+      ["Another team's agent owns the domain's state and decisions (e.g. a partner airline's rebooking agent)", "Agent-to-agent handoff: delegate the outcome", "The other side reasons for itself and owns its context, tools and judgment."],
+      ["The other side only runs a fixed, deterministic operation (a calculation)", "Call it as a tool or API, not an agent handoff", "A model turn adds latency and nondeterminism to a calculation."],
+      ["A nightly CI or scheduled job needs Claude Code's tools with no human present", "Headless claude -p or the Agent SDK, with an allowlist of tools", "Same tools, loop and context management as Claude Code."],
+      ["The Messages API must call tools on an MCP server that runs over stdio on an internal machine", "Expose the server over Streamable HTTP at a reachable URL with authentication, or run your own MCP client and pass the tools to the API", "The API's MCP connector supports only tool calls to remote, publicly reachable HTTP servers."],
+      ["Using the API's MCP connector under a ZDR requirement", "It isn't ZDR-eligible; call the tools from your own client instead", "Eligibility is a hard constraint."],
+      ["A remote third-party MCP server is being connected", "Authenticate it, vet it, pin its version, and treat its responses as untrusted input", "A remote server's output can carry injected instructions."],
+      ["An MCP server needs state across calls under the 2026-07-28 spec", "Hand out explicit handles that the client passes back as tool arguments", "The revision made the protocol stateless (no initialize handshake, no Mcp-Session-Id), so state lives in tools and backends."],
+      ["Local server for one developer's client vs a shared server for many", "stdio for a local subprocess of one client; Streamable HTTP for remote clients", "Transport follows who connects."]
     ],
     terms: [
       ["MCP", "Model Context Protocol: an open standard for connecting AI applications to tools, resources and prompts through servers."],
@@ -521,15 +566,22 @@
     example: { title: "Worked example", html: `<p>A 12-tool assistant where every request uses 8–10 tools and the latency budget is tight → monolithic with a cached tool block. A 300-tool enterprise assistant where requests use 2–4 tools and an extra second is acceptable → progressive discovery via tool search.</p>` },
     inExam: `Look at two numbers: the fraction of the loaded context a task actually uses, and the latency tolerance. Sparse use plus tolerance → progressive. Dense use plus a tight budget → monolithic, cached.`,
     traps: [
-      { t: "Caching as an accuracy fix", d: "Caching reduces the cost of a huge tool block. It doesn't help the model choose among 300 tools." },
-      { t: "Progressive for tiny contexts", d: "Extra round trips for no gain when everything is needed." },
-      { t: "Swapping tool lists mid-session", d: "Breaks the cache. Tool search appends instead." },
-      { t: "Deferring everything", d: "Discovery adds round trips. Keep the tools and context nearly every request uses loaded up front." }
+      { t: "Caching as an accuracy fix", d: "Caching reduces the cost of a huge tool block. It doesn't help the model choose among 300 tools.", fix: "Use tool search to improve selection among large catalogs; caching only cuts cost." },
+      { t: "Progressive for tiny contexts", d: "Extra round trips for no gain when everything is needed.", fix: "Load everything up front (cached) when nearly all of it is needed." },
+      { t: "Swapping tool lists mid-session", d: "Breaks the cache. Tool search appends instead.", fix: "Use tool search, which appends instead of swapping." },
+      { t: "Deferring everything", d: "Discovery adds round trips. Keep the tools and context nearly every request uses loaded up front.", fix: "Keep the frequently used tools loaded up front; defer only the long tail." }
     ],
     rules: [
-      ["Large catalog, sparse per-task use, latency tolerance", "Progressive discovery (tool search, Skills)"],
-      ["Small context, all of it used, tight latency", "Monolithic plus caching"],
-      ["Many instructions, used occasionally", "Skills"]
+      ["Large catalog, each task uses a small slice, extra latency is acceptable (e.g. 300 tools, 2–4 used)", "Progressive discovery: tool search (defer_loading: true) or Skills", "Tool-selection accuracy degrades past 30–50 loaded tools; tool search typically cuts definition tokens by over 85%."],
+      ["Small context, nearly all of it used on every request, tight latency (e.g. 12 tools, 8–10 used)", "Monolithic loading with a cached tool block", "Discovery would add round trips for no gain."],
+      ["Many long instructions or runbooks, each needed only occasionally (e.g. 40 runbooks, 0–2 per task)", "Package them as Skills", "Only names and descriptions load; full runbooks load when relevant."],
+      ["A few tools appear in almost every session and the long tail rarely, and users are latency-sensitive", "Hybrid: keep the frequent tools loaded and cached, defer the rest behind tool search", "Avoids search round trips on common paths while keeping the context small."],
+      ["Someone proposes caching to fix wrong tool selection among hundreds of tools", "Use tool search instead", "Caching lowers the cost of a huge tool block; it doesn't help the model choose."],
+      ["The design swaps tool lists mid-session", "Use tool search, which appends definitions instead of swapping them", "Changing tools breaks the cache."],
+      ["The design defers every tool", "Keep at least one tool non-deferred, plus the ones nearly every request uses", "The API requires at least one non-deferred tool, and each discovery step is another round trip."],
+      ["A task makes many tool calls whose intermediate results don't need to be read", "Programmatic tool calling: Claude writes code that calls the tools in the code execution container", "Only the final result enters context. Not ZDR-eligible."],
+      ["Related tools must be found together by search", "Use consistent name prefixes (github_, slack_)", "One search then finds the whole group."],
+      ["The agent needs large data only at certain moments", "Just-in-time context: keep references (file paths, queries, links) and load the data when needed", "Anthropic's context-engineering approach keeps the working set small."]
     ],
     terms: [
       ["Progressive discovery", "Loading lightweight descriptions first and full content only when needed."],
@@ -601,16 +653,24 @@
     example: { title: "Worked example", html: `<p>Traces: refunds issued twice, and each duplicate follows a client timeout at 30 s while the payment API completed in 31 s. Control: an idempotency key per refund request (plus backoff for the retry). Raising the timeout only makes the race rarer.</p>` },
     inExam: `Two mechanisms usually appear together: amplification (fix with backoff) and duplication (fix with idempotency). Prompt instructions never fix client-side retries.`,
     traps: [
-      { t: "Longer timeouts", d: "Make duplicates rarer, not impossible." },
-      { t: "Disabling retries", d: "Removes duplicates but drops work during spikes." },
-      { t: "Prompt-based dedup", d: "The model never sees retries that happen in the client wrapper." },
-      { t: "Fallback that breaks constraints", d: "Routing to a region or surface that breaks residency." }
+      { t: "Longer timeouts", d: "Make duplicates rarer, not impossible.", fix: "Add an idempotency key so a repeat is harmless." },
+      { t: "Disabling retries", d: "Removes duplicates but drops work during spikes.", fix: "Keep retries (with backoff) and make side-effecting calls idempotent." },
+      { t: "Prompt-based dedup", d: "The model never sees retries that happen in the client wrapper.", fix: "Deduplicate in the client or downstream service with idempotency keys; the model never sees client retries." },
+      { t: "Fallback that breaks constraints", d: "Routing to a region or surface that breaks residency.", fix: "Route fallbacks only to regions, surfaces or models that keep the same constraints." }
     ],
     rules: [
-      ["429 storms", "retry-after plus exponential backoff with jitter plus queueing"],
-      ["Duplicate side effects after retries", "Idempotency keys"],
-      ["Provider overload or outage", "Backoff plus fallback routing within the constraints"],
-      ["Latency-tolerant bulk jobs", "Batch API"]
+      ["Bursts of 429 rate_limit errors, made worse by tight retry loops", "Honor retry-after, exponential backoff with jitter, and a client-side queue or token bucket", "Many clients retrying at once (amplification) turn a spike into an outage."],
+      ["Duplicate side effects after timeouts (e.g. refunds or shipments created twice)", "An idempotency key per action (e.g. the order ID), checked by the downstream service", "A timeout never proves the action didn't happen; the key makes a repeat return the original result."],
+      ["Provider 529 overloaded or 5xx", "Retry with backoff, plus fallback routing (another region, surface or model) that keeps the same constraints", "Fallback covers availability, but must still meet residency and the quality floor."],
+      ["Bulk, latency-tolerant work competes with interactive traffic for rate limit", "Move it to the Message Batches API", "About 50% cheaper and separate from real-time capacity. Most batches finish within an hour; unprocessed requests expire at 24 hours."],
+      ["An agent loops without end", "Max turns, task or session budgets, circuit breakers", "Hard limits stop runaway cost."],
+      ["Your code wraps the SDK in its own tight retry loop", "Remove it and rely on the SDK's retries (2 by default, with backoff), or cap total attempts", "The SDKs already retry connection errors, timeouts, 408, 409, 429 and 5xx."],
+      ["A 429 has no retry-after header (spend cap reached)", "Cap retries; it keeps failing until access resumes", "Retrying a spend cap only wastes calls."],
+      ["An error arrives mid-stream", "Your code decides whether it's safe to restart", "The SDKs don't retry errors inside a stream."],
+      ["The model returns stop_reason: \"refusal\" with HTTP 200", "Discard partial output; reset or rephrase the context (or use the server-side fallback, beta); handle a missing stop_details and don't hardcode categories", "Refusals aren't errors, and resending the same conversation gets the same result."],
+      ["Someone proposes a longer timeout to stop duplicates", "Add idempotency keys instead", "A longer timeout makes duplicates rarer, not impossible."],
+      ["Someone proposes disabling retries", "Keep retries with backoff and add idempotency", "Disabling retries drops work during spikes."],
+      ["A failing dependency could cascade through the system", "Circuit breakers at service boundaries", "The feature degrades instead of everything failing."]
     ],
     terms: [
       ["Idempotency key", "A unique key per intended action so repeated requests return the original result instead of repeating the effect."],

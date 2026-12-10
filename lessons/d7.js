@@ -39,15 +39,31 @@
     example: { title: "Worked example", html: `<p>Security requires that no team's Claude Code can write to <code>/infra/prod</code> or use unapproved MCP servers. Teams want their own skills. Package the baseline as a plugin in an internal marketplace; managed settings force-install it, allowlist only the internal and official marketplaces and approved MCP servers, and add deny rules for <code>/infra/prod</code>. Teams add project-scope skills.</p>` },
     inExam: `'Must hold even if a team edits local settings' → managed settings. 'Distribute and update one workflow to many teams' → plugin + marketplace. CLAUDE.md is advisory, not enforcement.`,
     traps: [
-      { t: "Copying .claude/ into every repository", d: "Teams can edit or delete it; nothing is enforced." },
-      { t: "CLAUDE.md as enforcement", d: "It's context, not a control." },
-      { t: "Forking Claude Code", d: "Heavy maintenance when plugins and managed settings exist." },
-      { t: "A shared skill with no way back", d: "The course's case: an edit broke a release-notes skill for every team, and there was no rollback. Ship shared assets in a versioned plugin with an owner." }
+      { t: "Copying .claude/ into every repository", d: "Teams can edit or delete it; nothing is enforced.", fix: "Enforce with managed settings and distribute with a plugin through a marketplace." },
+      { t: "CLAUDE.md as enforcement", d: "It's context, not a control.", fix: "Use managed settings or hooks for anything that must hold." },
+      { t: "Forking Claude Code", d: "Heavy maintenance when plugins and managed settings exist.", fix: "Use plugins and managed settings instead of a fork." },
+      { t: "A shared skill with no way back", d: "The course's case: an edit broke a release-notes skill for every team, and there was no rollback. Ship shared assets in a versioned plugin with an owner.", fix: "Ship shared assets in a versioned plugin with an owner and a rollback path." }
     ],
     rules: [
-      ["Control must hold org-wide", "Managed settings (deny rules, marketplace and MCP allowlists, disable bypass)"],
-      ["Share a proven workflow", "Plugin distributed via an internal marketplace"],
-      ["Team-specific convenience", "Project-scope skills and commands"]
+      ["A control must hold org-wide, even if a team edits its local settings", "Managed settings: deny rules, marketplace and MCP allowlists, disabling bypass mode, managed-only hooks", "Managed settings sit at the top of the precedence order, so no user, project or local value overrides them."],
+      ["A proven workflow must reach many teams and be updated centrally", "Package it as a plugin, distributed through an internal marketplace", "One versioned unit (skills, agents, hooks, MCP servers) with updates and rollback."],
+      ["Team-specific convenience (extra skills, slash commands)", "Project-scope skills and commands", "Leave convenience to teams; enforce only what must hold everywhere."],
+      ["Every developer must get a baseline plugin (e.g. a security or audit hook)", "In managed settings: register the marketplace (extraKnownMarketplaces) and force-enable the plugin (enabledPlugins \"name@marketplace\": true)", "Force-enabling only works if the plugin's marketplace is registered or allowed."],
+      ["Stop developers adding unvetted marketplaces", "strictKnownMarketplaces (allowlist) or blockedMarketplaces in managed settings", "Users can't override managed settings."],
+      ["Block a specific plugin everywhere", "Set it to false in managed enabledPlugins", "false blocks it at every scope and hides it."],
+      ["Only approved MCP servers may run", "allowedMcpServers / deniedMcpServers / allowManagedMcpServersOnly", "Central control over which servers can run."],
+      ["Org deny rules that users and projects can't loosen", "permissions.deny plus allowManagedPermissionRulesOnly", "Users can't add allow rules that undo them."],
+      ["Only org-approved hooks may run", "allowManagedHooksOnly", "Stops projects or users adding hooks."],
+      ["Check which managed settings apply on a machine", "/status (the 'Setting sources' line)", "Shows the managed source."],
+      ["Someone proposes copying .claude/ into every repo, or using CLAUDE.md, for enforcement", "Use managed settings (and a plugin) instead", "Copied folders drift and can be edited; CLAUDE.md is context, not a control."],
+      ["A shared skill update broke every team and there was no rollback", "Ship shared assets in a versioned plugin with an owner", "Plugins give version-controlled updates and rollback."],
+      ["Choosing how to distribute a Skill", "Org-provisioned (reaches everyone, no pinning or rollback); plugin assigned to groups (versioned, rollback); project Skill in .claude/skills/ (versions with the repo); API Skill (explicit version pinning)", "Pick by reach, targeting and the need for a way back."],
+      ["Unattended (CI, scheduled) Claude Code runs", "Enforce deny rules and hooks centrally, pre-decide permissions with allow and deny lists, scope credentials to the job", "Safety can't depend on a person watching."],
+      ["Spend controls for Claude for Teams or Enterprise", "Seat allowance is the default ceiling; usage credits with spend limits at org, group or member level in the claude.ai admin console", "Spend controls live where the team pays."],
+      ["Spend controls on the Claude Console (API)", "Workspace spend limits; give the auto-created 'Claude Code' workspace a lower rate limit", "Protects other production work."],
+      ["Spend controls on Bedrock, Google Cloud or Foundry", "The cloud provider's billing console, with per-user attribution via OpenTelemetry or a gateway", "Anthropic's analytics don't cover that usage."],
+      ["Plugins slow every session or fill context", "Distribute lean plugins and disable unused ones", "An enabled plugin's skill and agent descriptions use context on every turn, and its MCP servers and hooks run."],
+      ["Rolling Claude Code out to many teams", "A champion per team, then batches, from a shared baseline (CLAUDE.md, tools and MCP servers, permission posture) with spend posture set up front", "The prep course's rollout pattern."]
     ],
     terms: [
       ["Plugin", "A packaged unit of Claude Code components (skills, agents, hooks, MCP servers, commands) installed together."],
@@ -124,18 +140,29 @@
     example: { title: "Worked example", html: `<p>Goal: nightly dependency-update PRs. Configuration: headless with <code>dontAsk</code>; allow rules for the package manager, tests and file edits; deny rules for network commands other than the registry, and for <code>git push --force</code>; a PostToolUse hook runs tests after edits; a read-only reviewer subagent summarizes risk; a token scoped to creating PRs only.</p>` },
     inExam: `'No interactive prompts' plus 'only pre-approved commands' → <b>dontAsk</b> with allow rules. 'Explore without changing anything' → <b>plan</b>. 'Must always happen' → a <b>hook</b>. bypassPermissions only in an isolated sandbox.`,
     traps: [
-      { t: "bypassPermissions in CI with secrets", d: "No protection against injection; meant only for isolated environments." },
-      { t: "auto = pre-approved", d: "In auto mode a classifier decides at runtime. That's different from security pre-approving each command." },
-      { t: "default in headless", d: "There's no human to answer prompts." },
-      { t: "CLAUDE.md for must-happen rules", d: "Use hooks for deterministic behavior." },
-      { t: "Sandbox = everything is contained", d: "The sandbox only wraps shell commands. File tools, MCP servers and hooks run outside it, so you still need permission rules for those." }
+      { t: "bypassPermissions in CI with secrets", d: "No protection against injection; meant only for isolated environments.", fix: "Use bypassPermissions only in an isolated, throwaway sandbox; in CI, use dontAsk with allow and deny lists." },
+      { t: "auto = pre-approved", d: "In auto mode a classifier decides at runtime. That's different from security pre-approving each command.", fix: "Pre-approve with explicit allow rules; auto mode is a runtime classifier." },
+      { t: "default in headless", d: "There's no human to answer prompts.", fix: "Use dontAsk with an allowlist for headless runs." },
+      { t: "CLAUDE.md for must-happen rules", d: "Use hooks for deterministic behavior.", fix: "Use hooks for rules that must always run." },
+      { t: "Sandbox = everything is contained", d: "The sandbox only wraps shell commands. File tools, MCP servers and hooks run outside it, so you still need permission rules for those.", fix: "Add permission rules for file tools, MCP servers and hooks, which run outside the sandbox." }
     ],
     rules: [
-      ["Unattended run, only approved commands", "dontAsk + allow and deny rules"],
-      ["Read-only analysis", "plan mode, or a subagent with read-only tools"],
-      ["Must run a check after every edit", "PostToolUse hook"],
-      ["Must block a dangerous action", "Deny rule or a PreToolUse hook"],
-      ["Fully isolated, throwaway sandbox", "bypassPermissions acceptable"]
+      ["Unattended run (CI, nightly), no prompts, only approved commands", "--permission-mode dontAsk with --allowedTools (allow rules) plus deny rules", "dontAsk denies anything that would prompt, so the run never waits for a human. Anthropic's documented CI setup: --permission-mode dontAsk --allowedTools \"Bash(npm test)\" \"Read\"."],
+      ["Analyze or plan without modifying any files", "plan mode, or a subagent with read-only tools", "Plan mode blocks edits until you approve the plan."],
+      ["A check must run after every edit (formatter, tests)", "A PostToolUse hook", "Hooks are deterministic; CLAUDE.md is advisory."],
+      ["A dangerous action must be blocked (e.g. git push --force, a deploy command, writes to /infra/prod)", "A deny rule, or a PreToolUse hook that blocks the call", "Deny rules apply in every mode, including bypassPermissions."],
+      ["A fully isolated, throwaway container or VM", "bypassPermissions is acceptable", "It has no protection against prompt injection, so only where nothing of value can be reached."],
+      ["A CI runner holds secrets (deploy token) and someone proposes bypassPermissions", "Reject it; use dontAsk with allow and deny lists and a job-scoped token", "Bypass on a networked runner with secrets is the trap the docs warn about."],
+      ["Headless run left in default mode", "Switch to dontAsk with an allowlist", "There's no human to answer prompts."],
+      ["Long interactive task, fewer prompts wanted", "auto mode", "A classifier reviews each action at run time and blocks risky ones; it falls back to prompting after 3 blocks in a row or 20 in total."],
+      ["Security assumes auto mode means commands were pre-approved", "Use explicit allow and deny rules for pre-approval", "In auto mode a classifier decides at run time."],
+      ["Iterating on code you're watching", "acceptEdits", "Reads, file edits and common filesystem commands run without asking."],
+      ["Structured output and a spend cap in print mode", "--output-format json with --json-schema, and --max-budget-usd", "Enforces the schema and caps spend in claude -p."],
+      ["A specialized helper with its own context and restricted tools (read-only reviewer, test runner)", "A subagent defined in .claude/agents/ (name and description required; tools, model, permissionMode, maxTurns, etc. optional)", "Each runs in its own context with only the tools it needs."],
+      ["The team assumes the Bash sandbox contains everything", "Add permission rules for file tools, MCP servers and hooks", "The sandbox covers shell commands only; the others run outside it."],
+      ["A cloned repository's .claude/settings.json sets defaultMode to auto or bypassPermissions", "It is ignored", "A repo can't switch off your prompts; cloud sessions also ignore bypassPermissions or dontAsk from settings files."],
+      ["The same harness is needed inside your own code", "The Agent SDK", "Same permission, hook and subagent concepts as Claude Code."],
+      ["A rule must always be followed by Claude Code", "A hook or permission rule, not a CLAUDE.md line", "CLAUDE.md is advisory context."]
     ],
     terms: [
       ["Permission mode", "Claude Code's setting for which actions run without asking: default, acceptEdits, plan, auto, dontAsk, bypassPermissions."],
@@ -208,14 +235,27 @@
     example: { title: "Worked example", html: `<p>A fintech's AI-assisted PRs grew 3× and an injection flaw shipped in payments code. Controls: CODEOWNERS requires a payments engineer's approval; PRs over 400 lines must be split; SAST is mandatory in CI; the author must explain the change in the PR description. AI review bots stay as an extra signal only.</p>` },
     inExam: `Choose the control that puts a <b>specific, qualified human</b> in the approval path, not one that adds AI review, labels, or bans.`,
     traps: [
-      { t: "AI approving AI", d: "Doesn't create human ownership." },
-      { t: "Attribution as accountability", d: "Visibility, not responsibility." },
-      { t: "Banning AI", d: "Breaks the productivity constraint." },
-      { t: "Merging code nobody can explain", d: "Human understanding is a checklist item; passing tests isn't enough." }
+      { t: "AI approving AI", d: "Doesn't create human ownership.", fix: "Require a named, qualified human approval; AI review is one input." },
+      { t: "Attribution as accountability", d: "Visibility, not responsibility.", fix: "Make attribution an audit aid and keep a required human approver." },
+      { t: "Banning AI", d: "Breaks the productivity constraint.", fix: "Keep the tools and add ownership controls (CODEOWNERS, branch protection, PR size limits)." },
+      { t: "Merging code nobody can explain", d: "Human understanding is a checklist item; passing tests isn't enough.", fix: "Require the author to explain the change; merge only code a human understands." }
     ],
     rules: [
-      ["Ownership unclear after an AI-assisted incident", "Named author plus required qualified approval (CODEOWNERS and branch protection)"],
-      ["Reviews became rubber stamps", "Enforce reviewable PR size; automated gates support review"]
+      ["Ownership is unclear after an AI-assisted incident, or sensitive changes merge without expert review", "Named author accountability plus required qualified approval (CODEOWNERS and branch protection on sensitive paths)", "It puts a specific, qualified human in the approval path while keeping the productivity gains."],
+      ["Reviews have become rubber stamps on huge AI-generated PRs", "Enforce a reviewable PR size (split large changes); automated gates support review", "Review is only real when the change is reviewable."],
+      ["Proposal: 'AI review found no issues' is enough to merge", "Keep a required human approval; treat the AI review as one input", "The docs say Code Review doesn't approve or block on its own, and no findings doesn't mean the code is error-free or secure."],
+      ["Proposal: mark AI involvement (co-author trailers) as the accountability control", "Keep it for auditing, but require named-human approval", "Attribution is visibility, not responsibility."],
+      ["Proposal: ban AI coding tools after an incident", "Reject it; add ownership controls instead", "Banning breaks the productivity constraint and pushes use underground."],
+      ["Code passes tests but nobody can explain it", "Don't merge; human understanding is a checklist item", "The team checklist covers correctness, security, maintainability and human understanding."],
+      ["Supporting checks in CI", "Tests, static analysis (SAST) and security scans as mandatory gates", "They support review; they don't replace it."],
+      ["A PR tries to change the review rules it is reviewed against", "Not possible: Code Review reads REVIEW.md from the base or default branch", "A PR can't rewrite its own review rules."],
+      ["Code Review under ZDR or the HIPAA configuration", "Not available", "Check eligibility before relying on it."],
+      ["Securing the Claude GitHub Action", "Store keys as GitHub Secrets, grant the workflow only the permissions it needs, review Claude's changes before merging", "The Action only starts for users with write access, and rejects bots unless listed in allowed_bots."],
+      ["Quality drops with no code change", "Look for model, prompt or retrieval drift", "The prep course's symptom-to-cause map."],
+      ["Latency rises", "Check context growth, a slow tool or cache misses", "The same symptom-to-cause map."],
+      ["Intermittent tool failures", "Check auth, rate limits or unhandled errors", "The same symptom-to-cause map."],
+      ["Cost rises", "Check model-tier creep or a caching regression", "The same symptom-to-cause map."],
+      ["Adoption is lumpy (a few heavy users) or stalls at basic chat", "Target enablement at those failure modes; capture fixes in runbooks with escalation paths", "These are the two common adoption failures the prep course names."]
     ],
     terms: [
       ["CODEOWNERS", "A repository file assigning required reviewers to paths."],
