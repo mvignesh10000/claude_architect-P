@@ -288,7 +288,8 @@
 <li>Reversibility and cost set the stakes; calibrated confidence sets how much volume goes to review. Low confidence <b>and</b> an irreversible or costly action goes to review before the action.</li>
 <li>Placement options: before the action, after it as an audit, or sampled.</li>
 <li>Show reviewers the inputs, the output and why it was flagged. Too many approvals cause consent fatigue, so prefer approving a plan over approving each step.</li>
-</ul>` }
+</ul>` },
+      { h: "Permission policies on custom tools (Managed Agents, December 2026)", html: "<p>Permission policies now apply to <b>custom tools</b> as well as the agent toolset and MCP toolsets. Set <code>permission_policy</code> in the custom tool's definition. Your application runs custom tools itself, so it must check each call's outcome before running it, or it can run denied calls or calls awaiting approval.</p><ul><li><code>always_allow</code>: runs without confirmation. In the API, the agent toolset and custom tools default to it; MCP toolsets default to <code>always_ask</code>.</li><li><code>always_ask</code>: the call pauses for a person. The session goes idle with <code>stop_reason.type</code> of <code>requires_action</code> until you send a confirmation.</li><li><code>auto</code>: the server evaluates each call (allow, ask or deny) from the tool, its input, earlier calls and your intent. Its checks aren't billed on Anthropic-hosted Managed Agents. With <code>auto</code> on a custom tool the server relies on the tool's name and description, so describe what the tool changes.</li></ul><p><b>Trap:</b> <code>auto</code> is not a human checkpoint. No person reviews a call the server allows, and its effects might not be reversible. If a person must approve each call, use <code>always_ask</code>. Calls the server denied under <code>auto</code> cannot be overridden by your client.</p>" }
     ],
     example: { title: "Worked example", html: `<p>A procurement agent: search suppliers (no gate), draft a PO (no gate), send the PO to the supplier (gate: legal commitment), update an internal tracker (no gate, reversible). One gate in the right place; nothing else waits.</p>` },
     inExam: `The answer gates exactly the irreversible or high-stakes step and constrains the others deterministically. Gating everything, gating nothing, gating only the plan, or gating by confidence are all distractors.`,
@@ -317,7 +318,8 @@
     terms: [
       ["Human-in-the-loop (HITL)", "A checkpoint where a person must approve before execution continues."],
       ["Approval fatigue", "Reviewers rubber-stamping because they see too many low-risk approvals."],
-      ["Permission policy", "Configuration that allows, denies or requires approval for specific tools or actions."]
+      ["Permission policy", "Configuration that allows, denies or requires approval for specific tools or actions."],
+      ["auto permission policy", "A Managed Agents policy where the server evaluates each tool call and allows, denies or asks. It is not a human checkpoint; use always_ask when a person must approve."]
     ],
     check: {
       q: "An HR agent: read the policy, look up the employee, draft a termination letter, send the letter to the employee, update the HRIS status. Where must the gate sit?",
@@ -336,6 +338,12 @@
         ],
         answer: 1,
         why: "Gate the irreversible and high-stakes actions (deletion, privilege grants). Resets and unlocks are reversible and bounded by a deterministic rule (the requester's own account), so gating them would stall the acceptable-risk path. Confidence isn't a reliable trigger."
+      },
+      {
+        q: "A Managed Agents agent has a custom tool issue_refund. Compliance requires that a person approves every refund before it runs. Which setting meets that?",
+        options: ["permission_policy auto, because the server evaluates every call","always_allow, with a system-prompt instruction to ask first","permission_policy always_ask on issue_refund, with the application checking each call's outcome before running it","Leave the default, since custom tools are gated by default"],
+        answer: 2,
+        why: "Only always_ask guarantees that a person confirms each call. auto can run a call without any human review, a prompt instruction is advisory, and in the API custom tools default to always_allow."
       }
     ],
     exercise: {
@@ -352,7 +360,8 @@
       ["Configure permissions (Claude Code)", "https://code.claude.com/docs/en/permissions"],
       ["Managed Agents permission policies", "https://platform.claude.com/docs/en/managed-agents/permission-policies"],
       ["Agent SDK permissions", "https://code.claude.com/docs/en/agent-sdk/permissions"],
-      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"],
+      ["Claude Platform release notes","https://platform.claude.com/docs/en/release-notes/overview"]
     ]
   },
   {
@@ -409,7 +418,12 @@
       ["Data residency", "A requirement that data be stored and/or processed within a specific geography or boundary."],
       ["Tenant isolation", "Architectural separation so one customer's data, credentials and caches can't reach another's."],
       ["Audit log", "A tamper-evident record of who did what, to which data, and when."],
-      ["BAA", "Business Associate Agreement: required under HIPAA for vendors handling PHI."]
+      ["BAA", "Business Associate Agreement: required under HIPAA for vendors handling PHI."],
+      ["HIPAA", "The US Health Insurance Portability and Accountability Act of 1996. Its rules govern how covered entities and their business associates use, disclose and safeguard protected health information (PHI). For an architect: a BAA with the provider, access controls, audit logs and minimum-necessary access."],
+      ["PHI (protected health information)", "Individually identifiable health information that a HIPAA covered entity or business associate holds or transmits in any form, with a few exclusions such as FERPA education records (45 CFR 160.103)."],
+      ["Covered entity", "Under HIPAA, a health plan, a health care clearinghouse, or a health care provider that transmits health information electronically in connection with covered transactions (45 CFR 160.103)."],
+      ["GDPR", "The EU General Data Protection Regulation (Regulation (EU) 2016/679). It governs processing of personal data: any information relating to an identified or identifiable natural person (Art. 4(1)). It brings a lawful basis, data minimization, data-subject rights such as access and erasure, breach notification and limits on transfers outside the EU."],
+      ["PII (personally identifiable information)", "Information that can distinguish or trace an individual's identity, alone or combined with other linked or linkable information (NIST definition)."]
     ],
     check: {
       q: "Obligation: 'Each customer's documents must never be retrievable in another customer's session, and you must prove it to auditors.' Control set?",
@@ -446,7 +460,10 @@
       ["Customer-managed encryption keys", "https://platform.claude.com/docs/en/manage-claude/cmek"],
       ["Claude Code zero data retention", "https://code.claude.com/docs/en/zero-data-retention"],
       ["Claude Platform on AWS (data processing)", "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws"],
-      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"]
+      ["Official prep course: Responsible AI, Safety & Risk for Architects", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/responsible-ai-safety-risk-for-architects"],
+      ["HIPAA definitions: 45 CFR 160.103 (eCFR)","https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-160/subpart-A/section-160.103"],
+      ["GDPR Article 4: definitions","https://gdpr-info.eu/art-4-gdpr/"],
+      ["NIST glossary: personally identifiable information","https://csrc.nist.gov/glossary/term/personally_identifiable_information"]
     ]
   },
   {

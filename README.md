@@ -48,7 +48,7 @@ Each file in `lessons/` pushes objects onto `window.LESSONS`:
 
 Plain-text fields are escaped when rendered; `intro`, `know[].html`, `example.html` and `inExam` are rendered as HTML.
 The Quick Reference and Glossary are built from `rules`, `traps` and `terms`, so new lessons appear there automatically.
-Each lesson's Sources list starts with the official exam guide PDF (`EXAM_FACTS.guideUrl` in `study-data.js`), followed by the lesson's `sources`. Use official Anthropic, Claude Code, MCP or Anthropic Academy pages only, and check that each URL resolves.
+Each lesson's Sources list starts with the official exam guide PDF (`EXAM_FACTS.guideUrl` in `study-data.js`), followed by the lesson's `sources`. Use official Anthropic, Claude Code, MCP or Anthropic Academy pages, plus primary legal or standards sources (for example eCFR, GDPR text, NIST) for compliance terms, and check that each URL resolves.
 
 ## Run locally
 

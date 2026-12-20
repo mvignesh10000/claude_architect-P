@@ -110,7 +110,8 @@
 <li><b>Identity:</b> the user's role and the data they may see are injected server-side from SSO, never taken from the prompt. Authorization mirrors the permission model the enterprise already has.</li>
 <li><b>Data minimization:</b> send only the fields the task needs, and use reference IDs instead of full PII. The API doesn't retain conversation content by default, but your own application logs can, so redact there too.</li>
 <li><b>Attribution and isolation:</b> a separate API key per tenant, so usage and cost can be traced to their source and a rate-limit breach can be traced to the tenant that caused it.</li>
-</ul>` }
+</ul>` },
+      { h: "Workload authorization grants (December 2026, beta)", html: "<p>Managed Agents vaults hold MCP credentials of type <code>mcp_oauth</code>, <code>static_bearer</code> and, new in December 2026 (beta, by request), <code>wag</code>. With <code>mcp_oauth</code> and <code>static_bearer</code> you supply the token. With a <b>workload authorization grant</b> you store no token or secret: the agent calls an OAuth-protected MCP server <b>as itself</b>, not as a user. You add a <code>wag</code> credential to a vault, receive an issuer URL that identifies your organization, and register that issuer with the MCP server's authorization server. It is part of agent identity and follows the Workload Authorization Grant draft specification.</p><ul><li><b>Fits when</b> the stem says no shared or long-lived secret may be stored, rotated or leaked, and the agent acts under its own identity.</li><li><b>Exam inference, not stated in the docs:</b> if an action must be limited to or attributable to a specific end user, that is delegated authorization, not a workload identity.</li><li><code>environment_variable</code> credentials are a separate category: the sandbox holds an opaque placeholder that is swapped for the real secret at egress, so the agent never sees the value.</li></ul>" }
     ],
     example: { title: "Worked example", html: `<p>An IT-helpdesk agent resets passwords with a domain-admin service account, and any employee can chat with it. Escalation: an employee can get someone else's password reset. Mitigations: act with the requester's identity, require step-up verification for resets, scope the tool to the requester's own account, and keep the admin secret out of context.</p>` },
     inExam: `Ask two questions: can the model see or leak a secret, and can the agent do more than the user could? The right answer fixes both at the tool or identity layer, not in the prompt.`,
@@ -140,7 +141,10 @@
       ["Confused deputy", "A privileged component tricked into misusing its authority on behalf of a less-privileged party."],
       ["Delegated authorization", "Acting with a token issued for the specific user (e.g. OAuth), limited to that user's permissions."],
       ["Workload identity federation", "Exchanging a workload's identity token for short-lived API credentials instead of storing static keys."],
-      ["Token passthrough", "Forwarding a token issued for one service to another. The MCP spec forbids it: a server must accept only tokens issued for itself."]
+      ["Token passthrough", "Forwarding a token issued for one service to another. The MCP spec forbids it: a server must accept only tokens issued for itself."],
+      ["Workload authorization grant (WAG)", "A Managed Agents credential type (wag, beta) that lets an agent call an OAuth-protected MCP server under its own identity, with no token or secret for you to store or rotate."],
+      ["OAuth 2.1", "The authorization framework MCP's remote (HTTP) transport builds on: a client gets short-lived, scoped access tokens, bound to the intended server (audience), from an authorization server."],
+      ["IAM (identity and access management)", "The roles and policies that decide which identity may call which resource, for example AWS IAM, which controls access to Claude Managed Agents on Amazon Bedrock."]
     ],
     check: {
       q: "A Claude agent in CI publishes release notes using a GitHub personal access token with org-admin scope, stored as a plain environment variable the agent's bash tool can read. Which mitigation set fixes both risks?",
@@ -159,6 +163,12 @@
         ],
         answer: 1,
         why: "A leaked key is compromised until it's revoked, so rotate first. The root cause is a secret on the client, so move the call behind a backend that holds the key and authenticates users. Obfuscation and rate limits leave the key extractable."
+      },
+      {
+        q: "A Managed Agents deployment must call a partner's OAuth-protected MCP server. Security review forbids storing any long-lived token or secret for it, and the partner should see the agent itself, not a named employee. Which credential setup fits?",
+        options: ["A static_bearer credential, rotated monthly","An mcp_oauth credential created from the on-call engineer's token","A wag (workload authorization grant) credential, with the vault's issuer URL registered at the MCP server's authorization server","The token pasted into the system prompt so that rotation is only a prompt edit"],
+        answer: 2,
+        why: "wag stores no token and lets the agent act as itself. The static token and the engineer's token are stored secrets, and the engineer's token also makes the agent act as a person. A token in the prompt is both a stored secret and exposed to injection."
       }
     ],
     exercise: {
@@ -178,7 +188,9 @@
       ["MCP specification 2026-07-28: Authorization", "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"],
       ["MCP security best practices", "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"],
       ["MCP: Security best practices (token passthrough)", "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices"],
-      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"]
+      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"],
+      ["Managed Agents: workload authorization grants","https://platform.claude.com/docs/en/managed-agents/workload-authorization-grants"],
+      ["Claude Platform release notes","https://platform.claude.com/docs/en/release-notes/overview"]
     ]
   },
   {
@@ -203,7 +215,8 @@
 <li><b>Streaming</b> improves <i>perceived</i> responsiveness (users see output sooner, measured as time to first token). It doesn't shorten the total time to the full response.</li>
 <li>To protect accuracy cheaply, spend extra effort selectively: for example, verify only high-value or low-confidence answers instead of adding a verification pass to every request.</li>
 <li>After any cost or latency change, such as a smaller model tier, re-run your evals to confirm accuracy still meets the floor.</li>
-</ul>` }
+</ul>` },
+      { h: "Async tools (Messages API, December 2026)", html: "<p>Normally a slow custom tool blocks the whole conversation: Claude gets no results, not even from quicker tools called at the same time, until it returns. With <b>async tools</b> your application answers the call at once with a <code>tool_result</code> whose <code>status</code> is <code>\"running\"</code>. Claude keeps working (calls other tools, tells the user what is happening, answers the next message) and you send the final result in a later message. When Claude has nothing else to do it calls the <code>wait</code> tool, which your application declares and answers.</p><ul><li>The API keeps no connection open while waiting, measures no timeout and does not track which calls are running. Your application runs the work and keeps that state.</li><li>Use it for tools that take <b>minutes</b> (a test run, a build, a job elsewhere). For a tool that returns in seconds, an ordinary result is simpler, since a later result usually costs another request.</li><li>Streaming only improves perceived latency. Async tools stop one slow tool from blocking other work.</li><li>Tool output is text from outside your control: read the docs' guidance on handling async tool output safely, above all for risky steps such as a deploy or a payment.</li><li>Claude Managed Agents has its own beta version, turned on with <code>async_tools: {\"type\": \"enabled\"}</code> when you create a session.</li></ul>" }
     ],
     example: { title: "Worked example", html: `<p>RAG Q&A: accuracy 91% against a 90% floor (met); p95 6.2 s against a 4 s SLA (binding). The calls run serially: a query-rewrite call, then retrieval, then the answer. Fix: parallelize what's independent, cache the static system prompt and drop query rewriting if evals hold. Don't switch to a smaller tier first, because accuracy has only 1 point of headroom.</p>` },
     inExam: `A distractor will improve the <b>non-binding</b> metric. Another will relieve the binding one by breaking the other's floor.`,
@@ -228,7 +241,9 @@
     terms: [
       ["Binding performance constraint", "The metric currently failing its target, which drives the change you make."],
       ["Reranking", "A second-stage scorer that reorders retrieved chunks to put the most relevant first."],
-      ["Retrieval depth (top-k)", "How many chunks retrieval returns into the context."]
+      ["Retrieval depth (top-k)", "How many chunks retrieval returns into the context."],
+      ["Async tool", "A custom tool whose first result is a tool_result with status \"running\", so Claude keeps working and the final result arrives in a later message."],
+      ["wait tool", "A tool your application declares and answers, which Claude calls when it has nothing else to do until an async tool result arrives."]
     ],
     check: {
       q: "A contract Q&A system meets its 3 s p95 latency easily (1.4 s) but scores 82% accuracy against an 88% target. Retrieval returns top-5 chunks and the right clause is often ranked 8–15. Best change?",
@@ -247,6 +262,12 @@
         ],
         answer: 1,
         why: "Latency is binding, and the serial stages add up. Removing or speeding up a whole stage cuts total time, and re-running evals checks the accuracy margin. A verification call or more chunks add latency; streaming helps perceived latency only."
+      },
+      {
+        q: "A coding agent starts a 6-minute test suite through a custom tool. While it runs, the user asks a quick unrelated question, but the agent is stuck until the tests finish. Which change targets the cause?",
+        options: ["Move to a smaller model tier","Turn on streaming","Make the tool async: return a tool_result with status \"running\" immediately, and send the final result when the tests finish","Raise the HTTP timeout on the tool call"],
+        answer: 2,
+        why: "The conversation is blocked by one slow tool. Async tools let Claude keep working and answer the user while it runs. A smaller tier doesn't shorten the test run, streaming only changes how the answer appears, and a longer timeout keeps the blocking."
       }
     ],
     exercise: {
@@ -263,7 +284,9 @@
       ["Prompt caching", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"],
       ["Contextual retrieval (Anthropic)", "https://www.anthropic.com/research/contextual-retrieval"],
       ["Fast mode", "https://platform.claude.com/docs/en/build-with-claude/fast-mode"],
-      ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"]
+      ["Effort", "https://platform.claude.com/docs/en/build-with-claude/effort"],
+      ["Async tools (Messages API)","https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools"],
+      ["Claude Platform release notes","https://platform.claude.com/docs/en/release-notes/overview"]
     ]
   },
   {
@@ -278,7 +301,7 @@
         <tr><td>Model calls</td><td>stop_reason distribution (refusal, max_tokens), token usage, cache hit rate</td><td>Truncation, refusals, cost anomalies</td></tr>
         <tr><td>Tools and subagents</td><td>Per-tool error rate, empty-result rate, latency, call counts, loop depth</td><td>Silent tool failures, runaway loops</td></tr>
         <tr><td>Semantic quality</td><td>Sampled LLM-graded checks on production, groundedness, citation counts, user feedback</td><td>Quality drift, hallucination, missing content</td></tr></tbody></table>` },
-      { h: "Tracing", html: `<p>Correlate every model call, tool call and subagent under one trace ID per task. OpenTelemetry-style spans let you trace a bad output back through the steps that produced it. Since October 2026 the Claude API and SDKs can export OpenTelemetry traces (beta) of Messages API requests, tool uses and Managed Agents sessions, using the GenAI semantic conventions. MCP 2026-07-28 also defines how trace context (<code>traceparent</code>) travels in request metadata.</p>` },
+      { h: "Tracing", html: `<p>Correlate every model call, tool call and subagent under one trace ID per task. OpenTelemetry-style spans let you trace a bad output back through the steps that produced it. Since October 2026 the Claude API and SDKs can export OpenTelemetry traces (out of beta since December 16, 2026) of Messages API requests, tool uses and Managed Agents sessions, using the GenAI semantic conventions. MCP 2026-07-28 also defines how trace context (<code>traceparent</code>) travels in request metadata.</p>` },
       { h: "Model-call signals to watch", html: `<ul><li><b><code>stop_reason</code></b>: <code>end_turn</code>, <code>tool_use</code>, <code>max_tokens</code> (truncation) and <code>refusal</code>. A refusal comes back as a normal HTTP 200 whose <code>stop_details.category</code> names the policy area, for example <code>cyber</code>, <code>bio</code> or <code>reasoning_extraction</code>, so a refusal spike is invisible to status-code monitoring.</li><li><b>Cache health</b>: the share of <code>cache_read_input_tokens</code>, plus cache diagnostics to find the field that changed.</li><li><b>Errors by type</b>: 429 (rate limit, or a spend cap with no <code>retry-after</code>), 529 overloaded, 5xx, and a 404 from a retired model.</li></ul>` },
       { h: "Alerting on change", html: `<p>Alert on shifts from baseline (empty results jump from 2% to 40%, average citations fall, refusals spike), not only on absolute errors.</p>` },
       { h: "What a production trace needs", html: `<ul>
@@ -293,7 +316,8 @@
 <li>Layer it: per-request tracing, aggregate metrics, anomaly alerts (for example, spend above 150% of the 7-day average, or p95 latency over the SLA), and change attribution.</li>
 <li><b>Change attribution</b> separates three causes, because each needs a different fix: <b>model drift</b> (behavior on stable inputs has changed), <b>data drift</b> (the input distribution has changed) and <b>model-update effects</b> (a new version behaves differently on existing inputs).</li>
 <li>Audit-log coverage differs by surface; check what each one records instead of assuming.</li>
-</ul>` }
+</ul>` },
+      { h: "Tracing coverage, December 2026", html: "<p>OpenTelemetry export left beta on December 16, 2026: the telemetry destinations API no longer needs the <code>telemetry-destinations-2026-08-11</code> beta header. Recent additions mean one trace can now follow more of a request:</p><ul><li>Requests and notifications the API sends to <b>your MCP servers</b> (<code>initialize</code>, <code>tools/list</code>, <code>tools/call</code>) get an MCP client span, on the Messages API and in Managed Agents sessions. The <code>traceparent</code> your server receives references that span.</li><li>The <b>advisor tool's</b> calls to its model have an <code>anthropic.model_request</code> span with the advisor's model and token usage. <b>Compactions</b> in Managed Agents sessions carry their model and token usage on their model-request spans.</li><li>Requests inside a <b>Message Batch</b> emit <code>anthropic.messages.create</code> spans. With Full content, these include prompts and replies, so a large batch can send many spans. Send the create request with a <code>traceparent</code> whose sampled flag is off to switch them off.</li><li>The OpenAI-compatible endpoint (<code>/v1/chat/completions</code>) and Claude Models on Google Cloud (Anthropic managed) are covered too.</li><li>Console API keys can only view and test destinations. Adding, changing or deleting one needs the Console, an admin signed in to the <code>ant</code> CLI, or a service account's org:admin token.</li></ul>" }
     ],
     example: { title: "Worked example", html: `<p>A summarizer's outputs got truncated for a week after a prompt change made responses longer: <code>stop_reason: "max_tokens"</code> rose from 0.5% to 30%. Dashboards tracked only latency and errors. The missing signal was stop_reason distribution with an alert on change.</p>` },
     inExam: `If the failure returned 200 OK, status-code monitoring is never the answer. Find the semantic or per-tool signal that would have moved.`,
@@ -322,7 +346,9 @@
     terms: [
       ["Silent failure", "A failure that produces no error signal (e.g. HTTP 200 with empty data)."],
       ["Semantic monitoring", "Monitoring the meaning or quality of outputs (groundedness, completeness), not only infrastructure health."],
-      ["stop_reason", "Why a model response ended (end_turn, tool_use, max_tokens, refusal, etc.). A key health signal."]
+      ["stop_reason", "Why a model response ended (end_turn, tool_use, max_tokens, refusal, etc.). A key health signal."],
+      ["OpenTelemetry (OTel)", "An open standard for emitting traces, metrics and logs. The Claude API and SDKs export OTel traces of requests, tool uses and Managed Agents sessions."],
+      ["Span", "One timed step inside a trace, such as a model request or a tool call. Spans nest to show how a request was handled."]
     ],
     check: {
       q: "A RAG assistant's vector index stopped refreshing after a pipeline credential expired; answers cited month-old data for three weeks. Uptime, latency and errors were normal. Which monitoring would have surfaced it?",
@@ -360,7 +386,8 @@
       ["Cache diagnostics", "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics"],
       ["Monitoring Claude Code usage", "https://code.claude.com/docs/en/monitoring-usage"],
       ["Anthropic Engineering: How we built our multi-agent research system", "https://www.anthropic.com/research/multi-agent-research-system"],
-      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"]
+      ["Official prep course: Enterprise Integration & Production", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/enterprise-integration-production"],
+      ["Claude Platform release notes","https://platform.claude.com/docs/en/release-notes/overview"]
     ]
   },
   {
@@ -416,7 +443,8 @@
       ["Contextual retrieval", "Prepending a chunk-specific explanatory context before embedding and BM25 indexing to reduce retrieval failures."],
       ["Hybrid search", "Combining semantic (embedding) and lexical (BM25) retrieval."],
       ["Agentic search", "The model uses search tools iteratively (grep, APIs) to find information itself."],
-      ["Retrieval recall@k", "The share of queries where a relevant chunk appears in the top k results."]
+      ["Retrieval recall@k", "The share of queries where a relevant chunk appears in the top k results."],
+      ["BM25", "A keyword-ranking function that scores documents by how often and how rarely the query terms appear. It is the lexical half of hybrid search."]
     ],
     check: {
       q: "A developer assistant answers questions about a 2M-line monorepo that changes hourly; questions often need following call chains across files. Latency tolerance is 30 s. Which retrieval architecture?",
@@ -473,7 +501,8 @@
 <li><b>The Messages API MCP connector</b> (beta) supports only tool calls, and the server must be publicly reachable over HTTP. It can't reach a local stdio server.</li>
 <li><b>No agent in the loop:</b> for scheduled or CI jobs, run Claude Code headless (<code>claude -p</code>) or the Agent SDK, which the Claude Code docs describe as the same tools, agent loop and context management that power Claude Code.</li>
 <li><b>Agent-to-agent handoff</b> fits only when the other side reasons for itself (it owns its context, tools and judgment). If it just executes a fixed operation, call it as a tool or API.</li>
-</ul>` }
+</ul>` },
+      { h: "Images from MCP tools (beta, December 18, 2026)", html: "<p>In the MCP connector, the <code>mcp-client-2026-11-21</code> beta header lets Claude receive the images a tool returns, and the response includes them in the <code>mcp_tool_result</code> block. Without the header, don't assume tool-returned images reach the model.</p>" }
     ],
     example: { title: "Worked example", html: `<p>A travel company: (1) a fare-calculation library used only by the booking agent, latency-critical → direct; (2) the loyalty-points service used by six agents and internal Claude Code users with central audit → remote MCP server; (3) a partner airline's rebooking agent that manages its own inventory and state → agent-to-agent handoff.</p>` },
     inExam: `Count the consumers and check the latency budget. One consumer with a tight budget → direct. Many consumers needing governance → MCP. Another agent owns the domain's state → handoff.`,
@@ -539,7 +568,8 @@
       ["Claude Academy: Model Context Protocol: Advanced Topics", "https://academy.claude.com/courses/model-context-protocol-advanced-topics"],
       ["MCP: What is the Model Context Protocol?", "https://modelcontextprotocol.io/docs/getting-started/intro"],
       ["Claude Code: Run Claude Code programmatically (headless)", "https://code.claude.com/docs/en/headless"],
-      ["Claude Academy: Introduction to Model Context Protocol", "https://academy.claude.com/courses/introduction-to-model-context-protocol"]
+      ["Claude Academy: Introduction to Model Context Protocol", "https://academy.claude.com/courses/introduction-to-model-context-protocol"],
+      ["Claude Platform release notes","https://platform.claude.com/docs/en/release-notes/overview"]
     ]
   },
   {
