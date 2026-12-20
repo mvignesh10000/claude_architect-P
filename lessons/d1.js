@@ -436,7 +436,8 @@
       ["Cost ceiling", "The maximum spend the option must stay under. A hard constraint, not a preference."],
       ["Cost per completed task", "Total spend divided by successfully finished tasks. A better efficiency metric than cost per request."],
       ["p95 budget", "The time within which 95 of every 100 requests must finish, split into per-stage budgets."],
-      ["Value hypothesis", "The pillar, metric, target and measurement method stated before building and checked after."]
+      ["Value hypothesis", "The pillar, metric, target and measurement method stated before building and checked after."],
+      ["KPI (key performance indicator)", "A measurable business outcome, such as resolution rate or hours saved, used to judge whether a solution delivers value."]
     ],
     check: {
       q: "A legal-ops team's stated pillar is productivity (contracts reviewed per lawyer per week), with a $15k/month model budget. Which proposal should the architect prioritize?",

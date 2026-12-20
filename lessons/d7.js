@@ -34,7 +34,8 @@
 <li><b>Claude Code project Skill</b> in <code>.claude/skills/</code>: versions with the repository.</li>
 <li><b>API Skill</b>: called by your own products, with explicit version pinning.</li>
 </ul>
-<p>Server-managed settings are a separate channel for configuration, not Skills. Roll out with a champion per team, then batches, from a shared baseline (CLAUDE.md, tools and MCP servers, permission posture). Set the spend posture up front: model defaults, allowlists, effort guidance, and spend, rate and per-user caps.</p>` }
+<p>Server-managed settings are a separate channel for configuration, not Skills. Roll out with a champion per team, then batches, from a shared baseline (CLAUDE.md, tools and MCP servers, permission posture). Set the spend posture up front: model defaults, allowlists, effort guidance, and spend, rate and per-user caps.</p>` },
+      { h: "Plugins API and plugin redirects (December 2026)", html: "<p>The <b>Plugins API</b> left beta on December 14, 2026 and no longer needs the <code>ce-plugins-2026-09-01</code> header (a valid <code>anthropic-version</code> header is required instead). Claude Enterprise organizations can use it to inventory their plugins, publish new versions from their own pipelines, and control who can use each plugin. Git-synced updates to organization-owned plugins can wait for their content scan while members keep the version they have.</p><p>The Claude Code changelog (2.1.352) adds a <code>pluginRedirects</code> managed setting that moves users from a plugin to a vetted copy in a marketplace the organization manages, keeping its enabled state and non-secret options. It appears in the changelog but not yet on the settings reference page, so treat it as a recognition item.</p>" }
     ],
     example: { title: "Worked example", html: `<p>Security requires that no team's Claude Code can write to <code>/infra/prod</code> or use unapproved MCP servers. Teams want their own skills. Package the baseline as a plugin in an internal marketplace; managed settings force-install it, allowlist only the internal and official marketplaces and approved MCP servers, and add deny rules for <code>/infra/prod</code>. Teams add project-scope skills.</p>` },
     inExam: `'Must hold even if a team edits local settings' → managed settings. 'Distribute and update one workflow to many teams' → plugin + marketplace. CLAUDE.md is advisory, not enforcement.`,
@@ -108,7 +109,9 @@
       ["Skills (Claude Code)", "https://code.claude.com/docs/en/skills"],
       ["Plugin security and trust", "https://code.claude.com/docs/en/plugins/security"],
       ["Manage costs effectively (Claude Code)", "https://code.claude.com/docs/en/costs"],
-      ["Official prep course: Team Enablement & Operational Productivity", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/developer-productivity-enablement"]
+      ["Official prep course: Team Enablement & Operational Productivity", "https://anthropic-partners.skilljar.com/path/claude-certified-architect-professional/developer-productivity-enablement"],
+      ["Claude Platform release notes","https://platform.claude.com/docs/en/release-notes/overview"],
+      ["Claude Code changelog","https://code.claude.com/docs/en/changelog"]
     ]
   },
   {
@@ -135,7 +138,8 @@
 <li><b>Auto mode's fallback thresholds</b> (3 blocks in a row, 20 in total) aren't configurable; after a fallback, Claude Code prompts again.</li>
 <li>Cloud sessions ignore <code>defaultMode: "bypassPermissions"</code> or <code>"dontAsk"</code> from settings files, so a checked-in repository setting can't start a cloud session in bypass mode.</li>
 <li><b>Sandboxing:</b> the Bash sandbox is an OS-enforced limit on the files and network domains that shell commands can reach. It covers shell commands only; Claude's file tools, MCP servers and hooks run outside it. It runs on macOS, Linux and WSL2, not native Windows.</li>
-</ul>` }
+</ul>` },
+      { h: "Recent Claude Code changes (v2.1.349 to 2.1.353, December 2026)", html: "<ul><li><b>Auto mode</b> is now shown the block rules from your settings (<code>permissions.deny</code>, <code>autoMode.soft_deny</code>, <code>autoMode.hard_deny</code>) on every provider, so it runs into them less often.</li><li><b>Skills from MCP servers</b> are generally available: a server can provide skills alongside its tools (claude.ai connectors, servers you add, and servers from plugins).</li><li><code>disableAllHooks</code>, <code>disableSkillShellExecution</code> and <code>\"skipWebFetchPreflight\": false</code> in <b>user</b> settings now win over a project's <code>.claude/settings.json</code>, but not over <code>settings.local.json</code>.</li><li><code>mcp_tool</code> hooks can block the action they guard when their server's connection or session is lost. Set <code>\"onFailure\": \"continue\"</code> on the hook to let the action go ahead.</li><li>The default limit on subagents running at once rose from 20 to 64 (32 with 4 GB of memory or less). Set <code>CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS</code> to change it.</li></ul>" }
     ],
     example: { title: "Worked example", html: `<p>Goal: nightly dependency-update PRs. Configuration: headless with <code>dontAsk</code>; allow rules for the package manager, tests and file edits; deny rules for network commands other than the registry, and for <code>git push --force</code>; a PostToolUse hook runs tests after edits; a read-only reviewer subagent summarizes risk; a token scoped to creating PRs only.</p>` },
     inExam: `'No interactive prompts' plus 'only pre-approved commands' → <b>dontAsk</b> with allow rules. 'Explore without changing anything' → <b>plan</b>. 'Must always happen' → a <b>hook</b>. bypassPermissions only in an isolated sandbox.`,
@@ -168,7 +172,9 @@
       ["Permission mode", "Claude Code's setting for which actions run without asking: default, acceptEdits, plan, auto, dontAsk, bypassPermissions."],
       ["Hook", "A command Claude Code runs at a lifecycle event, enabling deterministic checks and automation."],
       ["Headless mode", "Running Claude Code non-interactively (claude -p) for scripts and CI."],
-      ["Claude Agent SDK", "Claude Code's agent harness as a library for building your own agents."]
+      ["Claude Agent SDK", "Claude Code's agent harness as a library for building your own agents."],
+      ["CI (continuous integration)", "Automated builds and tests that run on every code change. Claude Code runs headless (claude -p) or through the Agent SDK in CI."],
+      ["SDK (software development kit)", "A library that wraps an API for one language, such as the Anthropic client SDKs or the Claude Agent SDK."]
     ],
     check: {
       q: "A team wants Claude Code to analyze a legacy repository and produce a migration plan; under no circumstances may it modify files during this phase. Configuration?",
@@ -209,7 +215,8 @@
       ["Claude Code GitHub Actions", "https://code.claude.com/docs/en/github-actions"],
       ["Claude Academy: Claude Code in Action", "https://academy.claude.com/courses/claude-code-in-action"],
       ["Configure the sandboxed Bash tool", "https://code.claude.com/docs/en/sandboxing"],
-      ["CLI reference", "https://code.claude.com/docs/en/cli-reference"]
+      ["CLI reference", "https://code.claude.com/docs/en/cli-reference"],
+      ["Claude Code changelog","https://code.claude.com/docs/en/changelog"]
     ]
   },
   {
