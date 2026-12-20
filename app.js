@@ -41,6 +41,25 @@
   };
   const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
   const lessonHref = (l) => `#/learn/${l.domain}/${l.id}`;
+  const DIFFICULTY = { easy: "Easy", medium: "Medium", hard: "Hard" };
+  const paras = (s) => String(s).split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join("");
+  const artifactBlock = (a) => a ? `<figure class="artifact"><figcaption>${esc(a.label)}</figcaption><pre>${esc(a.body)}</pre></figure>` : "";
+  // Position of a question inside its shared scenario: scenario number, question k of m.
+  const scenarioPos = (test, q) => {
+    const group = test.questions.filter((x) => x.scenario === q.scenario);
+    return { n: Object.keys(test.scenarios).indexOf(q.scenario) + 1, k: group.indexOf(q) + 1, m: group.length };
+  };
+  // Scenario text (shared or standalone), any artifact, and the question stem.
+  function itemBody(test, q) {
+    let html = "";
+    if (q.scenario) {
+      const sc = test.scenarios[q.scenario];
+      const p = scenarioPos(test, q);
+      html += `<div class="block scenario"><span class="block-label">Scenario ${p.n} · ${esc(sc.title)} · question ${p.k} of ${p.m}</span>${paras(sc.text)}${artifactBlock(sc.artifact)}</div>`;
+    }
+    if (q.situation) html += `<div class="block situation"><span class="block-label">${q.scenario ? "Additional information for this question" : "Standalone scenario"}</span>${paras(q.situation)}${artifactBlock(q.artifact)}</div>`;
+    return html + `<p class="stem">${esc(q.stem)}</p>`;
+  }
   const progressBar = (n, total, color) =>
     `<span class="pbar"><span style="width:${total ? (n / total) * 100 : 0}%;${color ? "background:" + color : ""}"></span></span>`;
 
@@ -553,37 +572,36 @@
 
   // ---------- exams list ----------
   function renderExams() {
+    const card = (t) => {
+      const a = load(t.id);
+      const multi = t.questions.filter((q) => q.select > 1).length;
+      const sets = Object.keys(t.scenarios).length;
+      const standalone = t.questions.filter((q) => !q.scenario).length;
+      let status = `<span class="status">Not started</span>`;
+      let actions = `<a class="btn primary" href="#/exam/${t.id}">Start</a>`;
+      if (a && a.result) {
+        status = `<span class="status ${a.result.passed ? "pass" : "fail"}">Last score ${a.result.scaled} · ${a.result.passed ? "PASS" : "FAIL"}</span>`;
+        actions = `<a class="btn primary" href="#/review/${t.id}">Review</a><button class="btn" data-retake="${t.id}">Retake</button>`;
+      } else if (a) {
+        const answered = Object.values(a.answers).filter((x) => x.length).length;
+        status = `<span class="status progress">In progress · ${answered}/${t.questions.length} answered</span>`;
+        actions = `<a class="btn primary" href="#/exam/${t.id}">Resume</a><button class="btn" data-retake="${t.id}">Restart</button>`;
+      }
+      return `
+        <div class="card exam-card">
+          <h3>${esc(t.title)} <span class="diff diff-${t.difficulty}">${DIFFICULTY[t.difficulty]}</span></h3>
+          <p>${esc(t.description)}</p>
+          <div class="exam-meta">${t.questions.length} items · ${sets} scenario sets + ${standalone} standalone · ${multi} multiple-response · ${t.timeLimitMinutes} min</div>
+          ${status}
+          <div class="exam-actions">${actions}</div>
+        </div>`;
+    };
     app.innerHTML = `
       <h1 class="page-title">Mock Exams</h1>
-      <p class="lead">Every item follows Situation → Constraint → Options. Progress saves in your browser, so a refresh won't lose answers or time. The score is scaled to 100–1,000; you pass at ${PASS_SCORE}.</p>
-      <div class="grid exams">
-        ${window.MOCK_TESTS.map((t) => {
-          const a = load(t.id);
-          const multi = t.questions.filter((q) => q.select > 1).length;
-          let status = `<span class="status">Not started</span>`;
-          let actions = `<a class="btn primary" href="#/exam/${t.id}">Start</a>`;
-          if (a && a.result) {
-            status = `<span class="status ${a.result.passed ? "pass" : "fail"}">Last score ${a.result.scaled} · ${a.result.passed ? "PASS" : "FAIL"}</span>`;
-            actions = `<a class="btn primary" href="#/review/${t.id}">Review</a><button class="btn" data-retake="${t.id}">Retake</button>`;
-          } else if (a) {
-            const answered = Object.values(a.answers).filter((x) => x.length).length;
-            status = `<span class="status progress">In progress · ${answered}/${t.questions.length} answered</span>`;
-            actions = `<a class="btn primary" href="#/exam/${t.id}">Resume</a><button class="btn" data-retake="${t.id}">Restart</button>`;
-          }
-          return `
-            <div class="card exam-card">
-              <h3>${esc(t.title)}</h3>
-              <p>${esc(t.description)}</p>
-              <div class="exam-meta">${t.questions.length} items · ${multi} multiple-response · ${t.timeLimitMinutes} min</div>
-              ${status}
-              <div class="exam-actions">${actions}</div>
-            </div>`;
-        }).join("")}
-        <div class="card exam-card placeholder">
-          <h3>More mock exams</h3>
-          <p>The engine supports up to 10 tests. Add them to <code>mock-data.js</code> using the documented format.</p>
-        </div>
-      </div>`;
+      <p class="lead">Items follow the official sample style: a long scenario with the binding constraint inside it, and options that differ in one detail. Most scenarios carry 2–3 questions; the rest are standalone. Progress saves in your browser, so a refresh won't lose answers or time. The score is scaled to 100–1,000; you pass at ${PASS_SCORE}.</p>
+      ${Object.keys(DIFFICULTY).map((d) => `
+        <h2 class="section-title">${DIFFICULTY[d]}</h2>
+        <div class="grid exams">${window.MOCK_TESTS.filter((t) => t.difficulty === d).map(card).join("")}</div>`).join("")}`;
 
     app.querySelectorAll("[data-retake]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -615,9 +633,7 @@
       <div class="exam-layout">
         <article class="card question">
           <div class="q-top">${domainChip(q.domain)}<button class="flag ${flagged ? "on" : ""}" id="flag">${flagged ? "⚑ Flagged" : "⚐ Flag for review"}</button></div>
-          <div class="block situation"><span class="block-label">Situation</span><p>${esc(q.situation)}</p></div>
-          <div class="block constraint"><span class="block-label">Constraint</span><p>${esc(q.constraint)}</p></div>
-          <p class="stem">${esc(q.stem)}</p>
+          ${itemBody(test, q)}
           <p class="select-hint">Select ${q.select === 1 ? "ONE" : q.select === 2 ? "TWO" : q.select} answer${q.select > 1 ? "s" : ""}.</p>
           <div class="options" role="${q.select === 1 ? "radiogroup" : "group"}">
             ${q.options.map((o) => `
@@ -641,7 +657,8 @@
                 (attempt.answers[qq.id] || []).length ? "answered" : "",
                 attempt.flagged[qq.id] ? "flagged" : ""
               ].join(" ");
-              return `<button class="pal ${cls}" data-go="${i}" aria-label="Question ${i + 1}">${i + 1}</button>`;
+              const tip = qq.scenario ? `Scenario ${scenarioPos(test, qq).n}` : "Standalone";
+              return `<button class="pal ${cls}" data-go="${i}" title="${tip}" aria-label="Question ${i + 1}, ${tip}">${i + 1}</button>`;
             }).join("")}
           </div>
           <div class="legend"><span class="pal answered"></span>Answered <span class="pal flagged"></span>Flagged <span class="pal"></span>Unanswered</div>
@@ -707,6 +724,7 @@
         <p class="lead">${esc(test.description)}</p>
         <ul class="intro-list">
           <li><b>${test.questions.length}</b> items · <b>${test.timeLimitMinutes} minutes</b>. The timer keeps running if you close or refresh the page.</li>
+          <li><b>${Object.keys(test.scenarios).length}</b> scenario sets share one scenario across 2–3 questions; <b>${test.questions.filter((q) => !q.scenario).length}</b> items are standalone.</li>
           <li>Each item states how many responses to select. Multiple-response items score only when every selection is right.</li>
           <li>Flag items and come back to them from the question palette.</li>
           <li>When time runs out, the exam is submitted automatically.</li>
@@ -800,9 +818,7 @@
                 <span class="result ${ok ? "ok" : "bad"}">${ok ? "✓ Correct" : picked.length ? "✗ Incorrect" : "– Unanswered"}</span>
                 ${attempt.flagged[q.id] ? `<span class="flag on">⚑ Flagged</span>` : ""}
               </div>
-              <div class="block situation"><span class="block-label">Situation</span><p>${esc(q.situation)}</p></div>
-              <div class="block constraint"><span class="block-label">Constraint</span><p>${esc(q.constraint)}</p></div>
-              <p class="stem">${esc(q.stem)}</p>
+              ${itemBody(test, q)}
               <div class="review-options">
                 ${q.options.map((o) => {
                   const isAns = q.answer.includes(o.key);

@@ -149,7 +149,10 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
 .exam-card p { color: #3d3d3a; font-size: .93rem; }
 .exam-meta { color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
 .exam-actions { display: flex; gap: 8px; margin-top: 14px; }
-.exam-card.placeholder { border-style: dashed; box-shadow: none; background: transparent; }
+.diff { font: 600 .72rem var(--sans); padding: 2px 9px; border-radius: 999px; vertical-align: middle; border: 1px solid currentColor; }
+.diff-easy { color: var(--good); }
+.diff-medium { color: #b45309; }
+.diff-hard { color: var(--bad); }
 .status { display: inline-block; font-size: .82rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #f0eee6; }
 .status.pass { background: var(--good-bg); color: var(--good); }
 .status.fail { background: var(--bad-bg); color: var(--bad); }
@@ -177,8 +180,10 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
 .block p { margin: 4px 0 0; }
 .block-label { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .situation { background: #f6f4ee; }
-.constraint { background: var(--warn-bg); border-left: 4px solid #f2c46b; }
-.constraint p { font-weight: 600; }
+.scenario { background: #f6f4ee; border-left: 4px solid var(--accent); }
+.artifact { margin: 10px 0 0; }
+.artifact figcaption { font-size: .78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.artifact pre { margin: 0; padding: 10px 12px; background: #1f1e1c; color: #f3f1ea; border-radius: 8px; font-size: .82rem; line-height: 1.45; overflow-x: auto; white-space: pre; }
 .stem { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; margin: 16px 0 4px; }
 .select-hint { color: var(--accent-ink); font-weight: 600; font-size: .9rem; margin: 0 0 12px; }
 .options { display: grid; gap: 10px; }

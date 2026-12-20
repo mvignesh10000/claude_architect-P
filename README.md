@@ -9,7 +9,7 @@ step, so GitHub Pages can serve it as is.
 - **Curriculum**: 39 lessons, one per official v1.1 objective, grouped by domain, with a sidebar course tree and progress tracking. Each lesson has the official objective, what you need to know, a worked example, "In the exam", traps (what's wrong and what's correct), exam scenarios (choose and why), key terms, one or more practice scenarios, a build exercise and sources. Domain pages add flashcards (concept, answer and exam tip shown together) and your mock exam score for the domain.
 - **Quick Reference**: a last-minute revision sheet, lesson by lesson. Exam scenarios in three columns (if the scenario says… / choose… / why), traps in two (❌ what's wrong / ✅ what's correct), and key terms per domain. A *Hide answers* toggle blurs the answers for self-testing; printable.
 - **Glossary**: all lesson terms, searchable and filterable by domain.
-- **Mock Exams**: five 32-item exams (Mock 1 with a 120-minute timer, Mocks 2–5 at the real exam's pace with 55 minutes), progress saved to `localStorage`, question palette with flags, auto-submit, scaled score (100–1,000, pass 720), percent correct by domain, and a review that explains every option.
+- **Mock Exams**: six 35-item, 60-minute exams in three difficulty levels (Easy 1–2, Medium 1–2, Hard 1–2). Each has 11 scenario sets of 2–3 questions plus 7 standalone scenarios, with long scenarios, near-identical options and multiple-response items, in the style of the official sample questions. Progress saved to `localStorage`, question palette with flags, auto-submit, scaled score (100–1,000, pass 720), percent correct by domain, and a review that explains every option.
 
 ## Files
 
@@ -20,12 +20,14 @@ step, so GitHub Pages can serve it as is.
 | `app.js` | Hash routing, rendering, timer, local storage, scoring, review |
 | `study-data.js` | Exam facts, domains, flashcards, distractor guide, exam guide sections |
 | `lessons/d1.js` – `d7.js` | Curriculum lessons (`window.LESSONS`) |
-| `mock-data.js` | Mock exam question bank (`window.MOCK_TESTS`) |
+| `mock-data.js` | Mock exam schema and `window.MOCK_TESTS` array |
+| `mocks/*.js` | One file per mock exam (Easy, Medium and Hard, two each) |
 
-## Adding Tests 6–10
+## Adding an exam
 
-Append a new object to `window.MOCK_TESTS` in `mock-data.js`. The required shape is documented at the
-top of that file. Each option has a `type` (`correct`, `over-engineered`, `symptom-patcher`,
+Create `mocks/<id>.js` that pushes one object onto `window.MOCK_TESTS`, and add a `<script>` tag for it in
+`index.html` after `mock-data.js`. The required shape (difficulty, shared scenarios, standalone items,
+optional artifacts) is documented at the top of `mock-data.js`. Each option has a `type` (`correct`, `over-engineered`, `symptom-patcher`,
 `constraint-violator` or `misconception`) and a `why`. `answer` lists the correct keys, and its length
 must equal `select`.
 
